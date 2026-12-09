@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>路由协议仿真 · code.cpp 网页版</title>
+<style>
+  :root {
+    --bg: #060b12;
+    --panel: #0b1421;
+    --panel-2: #0e1a29;
+    --line: #1b2c40;
+    --line-strong: #2a4058;
+    --text: #e8f1f9;
+    --muted: #8ca1b6;
+    --dim: #5d7287;
+    --accent: #45d4ff;
+    --mint: #5ce9b1;
+    --amber: #ffbd59;
+    --red: #ff6b7f;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    background:
+      radial-gradient(1100px 700px at 12% -8%, rgba(25, 77, 108, .5), transparent 60%),
+      radial-gradient(900px 600px at 95% 0%, rgba(54, 64, 140, .16), transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, rgba(18, 108, 89, .14), transparent 60%),
+      var(--bg);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(125, 170, 210, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(125, 170, 210, .035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 20%, transparent 78%);
+    mask-image: radial-gradient(ellipse at 50% 35%, #000 20%, transparent 78%);
+  }
+
+  button { font: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection { background: rgba(69, 212, 255, .28); color: #fff; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #22384e;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #2f4c67; background-clip: padding-box; }
+  * { scrollbar-width: thin; scrollbar-color: #22384e transparent; }
+  [hidden] { display: none !important; }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100vh;
+    max-width: 1840px;
+    margin: 0 auto;
+    padding: 20px 24px;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 2px 2px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .mark {
+    display: grid;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    color: var(--accent);
+    background: linear-gradient(145deg, #123b57, #0a1a29);
+    border: 1px solid #2a5873;
+    border-radius: 14px;
+    box-shadow: inset 0 0 22px rgba(69, 212, 255, .14), 0 8px 24px rgba(0, 0, 0, .25);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: .03em;
+  }
+  .brand p {
+    margin: 3px 0 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .brand code {
+    padding: 1px 5px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    background: rgba(69, 212, 255, .08);
+    border-radius: 4px;
+  }
+  .topstats { display: flex; flex: 0 0 auto; gap: 8px; }
+  .stat {
+    min-width: 82px;
+    padding: 7px 12px;
+    background: rgba(9, 17, 28, .66);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+  }
+  .stat span {
+    display: block;
+    color: var(--dim);
+    font-size: 9.5px;
+    letter-spacing: .12em;
+  }
+  .stat strong {
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .stat.online strong { color: var(--mint); }
+  .stat.link strong { color: var(--accent); }
+
+  /* ---------- 主布局 ---------- */
+  .layout {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 262px minmax(0, 1fr) 372px;
+    gap: 16px;
+    min-height: 0;
+  }
+  .panel {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(15, 26, 41, .92), rgba(9, 17, 28, .94));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .03);
+  }
+  .panel-head {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head h2 {
+    margin: 0;
+    color: #dbe9f5;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+  }
+  .panel-head .sub {
+    margin: 2px 0 0;
+    color: var(--dim);
+    font-size: 10px;
+  }
+  .head-tag {
+    color: var(--dim);
+    font-size: 9.5px;
+    letter-spacing: .05em;
+    white-space: nowrap;
+  }
+
+  /* ---------- 左侧菜单 ---------- */
+  .menu-panel { display: flex; flex-direction: column; min-height: 0; }
+  .menu-scroll { flex: 1 1 auto; overflow-y: auto; padding: 4px 10px 6px; }
+  .menu-group { padding: 2px 0; }
+  .menu-group + .menu-group { border-top: 1px solid rgba(27, 44, 64, .65); }
+  .menu-group h3 {
+    margin: 6px 8px 4px;
+    color: var(--dim);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .16em;
+  }
+  .op {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 1px 0;
+    padding: 5px 8px;
+    color: #c9d9e7;
+    font-size: 12px;
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .op .num {
+    display: grid;
+    flex: 0 0 auto;
+    width: 23px;
+    height: 19px;
+    place-items: center;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    background: rgba(9, 17, 28, .7);
+    border: 1px solid #243a52;
+    border-radius: 5px;
+  }
+  .op .label { flex: 1; min-width: 0; white-space: nowrap; }
+  .op .chev {
+    flex: 0 0 auto;
+    color: var(--dim);
+    font-size: 15px;
+    opacity: 0;
+    transform: translateX(-3px);
+    transition: .15s;
+  }
+  .op:hover {
+    color: #fff;
+    background: rgba(69, 212, 255, .075);
+    border-color: rgba(69, 212, 255, .18);
+  }
+  .op:hover .chev { opacity: 1; transform: none; }
+  .op:hover .num { color: var(--accent); border-color: rgba(69, 212, 255, .35); }
+  .op.accent {
+    background: linear-gradient(90deg, rgba(69, 212, 255, .09), rgba(69, 212, 255, .02));
+    border-color: rgba(69, 212, 255, .16);
+  }
+  .op.accent .num { color: var(--accent); border-color: rgba(69, 212, 255, .35); }
+  .op.danger:hover {
+    background: rgba(255, 107, 127, .08);
+    border-color: rgba(255, 107, 127, .22);
+  }
+  .op.danger:hover .num { color: var(--red); border-color: rgba(255, 107, 127, .4); }
+  .menu-note {
+    flex: 0 0 auto;
+    padding: 7px 14px;
+    color: var(--dim);
+    font-size: 9px;
+    line-height: 1.6;
+    background: rgba(7, 13, 21, .5);
+    border-top: 1px solid var(--line);
+  }
+  .menu-note b { color: #93aabd; font-weight: 500; }
+
+  /* ---------- 中间拓扑 ---------- */
+  .stage-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .stage-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    padding: 4px 10px;
+    color: var(--muted);
+    font-size: 10px;
+    white-space: nowrap;
+    background: rgba(8, 16, 26, .6);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .stage-state .dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    background: #3a4c60;
+    border-radius: 50%;
+  }
+  .stage-state.running { color: #cdeee2; border-color: rgba(92, 233, 177, .25); }
+  .stage-state.running .dot {
+    background: var(--mint);
+    box-shadow: 0 0 8px rgba(92, 233, 177, .8);
+  }
+  .canvas-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(32, 78, 108, .24), transparent 62%);
+  }
+  #topology { display: block; width: 100%; height: 100%; }
+  .empty-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 28px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 45%, rgba(9, 18, 29, .45), rgba(9, 18, 29, .15));
+  }
+  .empty-screen .glyph {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin-bottom: 6px;
+    place-items: center;
+    color: #4e6b85;
+    background: rgba(9, 18, 29, .5);
+    border: 1px dashed #33506b;
+    border-radius: 18px;
+  }
+  .empty-screen h3 { margin: 0; color: #b9cddd; font-size: 14px; font-weight: 600; }
+  .empty-screen p {
+    max-width: 300px;
+    margin: 0;
+    color: var(--dim);
+    font-size: 11.5px;
+    line-height: 1.85;
+  }
+  .stage-foot {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 9px 16px;
+    color: var(--dim);
+    font-size: 10.5px;
+    background: rgba(6, 12, 20, .45);
+    border-top: 1px solid var(--line);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #54708a; }
+  .dot.cyan { background: var(--accent); box-shadow: 0 0 0 3px rgba(69, 212, 255, .12); }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 0 3px rgba(255, 189, 89, .12); }
+  .dot.mint { background: var(--mint); box-shadow: 0 0 0 3px rgba(92, 233, 177, .12); }
+  .line-key { width: 16px; height: 0; border-top: 2px dashed var(--amber); opacity: .8; }
+  .line-key.glow { border-top: 2px solid var(--mint); box-shadow: 0 0 5px rgba(92, 233, 177, .6); }
+
+  /* ---------- 右侧栏 ---------- */
+  .side {
+    display: grid;
+    grid-template-rows: minmax(150px, .78fr) minmax(300px, 1.22fr);
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .output-panel, .data-panel { display: flex; flex-direction: column; min-height: 0; }
+  .terminal {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 14px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.75;
+    background: linear-gradient(180deg, rgba(4, 9, 15, .62), rgba(4, 9, 15, .3));
+  }
+  .term-line { color: #a9bed2; white-space: pre-wrap; word-break: break-word; }
+  .term-line.cmd { margin-top: 9px; color: var(--accent); }
+  .term-line.cmd:first-child { margin-top: 0; }
+  .term-line.ok { color: var(--mint); }
+  .term-line.err { color: #ff8a99; }
+  .term-line.warn { color: var(--amber); }
+  .term-line.dim { color: var(--dim); }
+
+  .tabs {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 5px 11px;
+    color: var(--muted);
+    font-size: 11.5px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .tab:hover { color: var(--text); background: rgba(255, 255, 255, .03); }
+  .tab.active {
+    color: var(--accent);
+    background: rgba(69, 212, 255, .09);
+    border-color: rgba(69, 212, 255, .2);
+  }
+  .view-wrap { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+  .view { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 12px 14px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px;
+    color: var(--dim);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-align: left;
+    white-space: nowrap;
+    background: #0b1624;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 7px 8px;
+    color: #c6d8e7;
+    vertical-align: middle;
+    border-bottom: 1px solid rgba(27, 44, 64, .55);
+  }
+  tbody tr:hover { background: rgba(69, 212, 255, .035); }
+  td.id { width: 34px; color: var(--dim); font-family: var(--mono); font-size: 10.5px; }
+  td.num { color: var(--mint); font-family: var(--mono); white-space: nowrap; }
+  tr.row-dead td { color: #5d7287; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 7px;
+    line-height: 18px;
+    font-size: 9.5px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+  }
+  .badge::before { content: ""; width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
+  .badge.ok {
+    color: var(--mint);
+    background: rgba(92, 233, 177, .07);
+    border-color: rgba(92, 233, 177, .22);
+  }
+  .badge.off {
+    color: var(--amber);
+    background: rgba(255, 189, 89, .07);
+    border-color: rgba(255, 189, 89, .22);
+  }
+  .badge.dead {
+    color: var(--dim);
+    background: rgba(125, 145, 165, .05);
+    border-color: rgba(125, 145, 165, .18);
+  }
+  .badge.dead::before { display: none; }
+  .arrow { color: var(--dim); }
+  .empty-row {
+    padding: 26px 8px !important;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.8;
+    text-align: center;
+  }
+  .placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 100%;
+    padding: 24px 12px;
+    color: var(--dim);
+    text-align: center;
+  }
+  .placeholder strong { color: #a8bccd; font-size: 12px; font-weight: 500; }
+  .placeholder p { max-width: 230px; margin: 0; font-size: 10.5px; line-height: 1.8; }
+  .result-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 2px 12px;
+  }
+  .source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    color: var(--muted);
+    font-size: 10.5px;
+    background: rgba(69, 212, 255, .07);
+    border: 1px solid rgba(69, 212, 255, .22);
+    border-radius: 999px;
+  }
+  .source-chip strong { color: var(--accent); font-size: 12px; font-weight: 600; }
+  .result-stats { display: flex; gap: 12px; color: var(--dim); font-size: 10px; }
+  .result-stats b { margin-right: 2px; font-family: var(--mono); font-size: 11px; font-weight: 500; }
+  .result-stats .reach b { color: var(--mint); }
+  .result-stats .miss b { color: var(--amber); }
+  .path-cell {
+    color: #9fb7cb;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.7;
+    word-break: break-word;
+  }
+  .path-cell .arrow { padding: 0 1px; }
+
+  /* ---------- SVG 拓扑 ---------- */
+  .edge .line { fill: none; stroke: #3a5d78; stroke-width: 1.7; stroke-linecap: round; }
+  .edge .hit { fill: none; stroke: transparent; stroke-width: 16; }
+  .edge.closed .line { stroke: var(--amber); stroke-opacity: .5; stroke-dasharray: 5 6; }
+  .edge.on-path .line {
+    stroke: var(--mint);
+    stroke-width: 2.8;
+    stroke-dasharray: 9 7;
+    filter: drop-shadow(0 0 5px rgba(92, 233, 177, .45));
+    animation: flow 900ms linear infinite;
+  }
+  .wlabel rect { fill: #0a1623; stroke: #233b52; stroke-width: 1; }
+  .wlabel text {
+    fill: #9cb4c9;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .wlabel.closed rect { fill: #17130c; stroke: rgba(255, 189, 89, .35); }
+  .wlabel.closed text { fill: var(--amber); }
+  .wlabel.on-path rect { fill: #081a17; stroke: rgba(92, 233, 177, .45); }
+  .wlabel.on-path text { fill: var(--mint); }
+  .label-layer { pointer-events: none; }
+  #topology.dense .edge.on-path .line {
+    stroke-dasharray: none;
+    animation: none;
+    stroke-width: 2.2;
+    opacity: .88;
+  }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+
+  .node .gap { fill: #08131f; }
+  .node .halo { fill: none; stroke: transparent; stroke-width: 8; }
+  .node .body { fill: #0e2234; stroke: #2b5571; stroke-width: 1.3; }
+  .node text { text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+  .node .name { fill: #e2edf7; font-family: var(--sans); font-size: 12.5px; font-weight: 500; }
+  .node .sub { fill: #6f879c; font-family: var(--mono); font-size: 9px; }
+  .node.is-source .halo { stroke: rgba(69, 212, 255, .22); }
+  .node.is-source .body { fill: #0d3348; stroke: var(--accent); stroke-width: 2; }
+  .node.is-source .name { fill: #fff; }
+  .node.is-source .sub { fill: var(--accent); }
+  .node.settled .body { fill: #0c2b2c; stroke: #3c9c84; }
+  .node.settled .sub { fill: #5fbfa5; }
+  .node.unreached .body { fill: #101d2b; stroke: #30475b; opacity: .72; }
+  .node.unreached .name { opacity: .72; }
+  .node.offline .body { fill: #231c10; stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 4 4; }
+  .node.offline .name { fill: #d9b57c; }
+  .node.offline .sub { fill: #9a7c4d; }
+  .source-tag rect { fill: rgba(69, 212, 255, .12); stroke: rgba(69, 212, 255, .4); }
+  .source-tag text {
+    fill: var(--accent);
+    font-family: var(--sans);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  /* ---------- 弹窗 ---------- */
+  dialog.modal {
+    width: min(480px, calc(100vw - 32px));
+    padding: 0;
+    overflow: hidden;
+    color: var(--text);
+    background: #0c1725;
+    border: 1px solid #2a4058;
+    border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .6);
+  }
+  dialog.modal[open] { animation: dialog-in .18s ease-out; }
+  dialog.modal::backdrop {
+    background: rgba(3, 7, 12, .72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(.985); }
+  }
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 10px;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+  }
+  .modal-head h3 { margin: 3px 0 0; font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+  .icon-btn {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    place-items: center;
+    color: var(--dim);
+    font-size: 18px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+  .modal-body { padding: 4px 18px 14px; }
+  .op-desc { margin: 0 0 16px; color: var(--muted); font-size: 11.5px; line-height: 1.75; }
+  .field { display: block; margin: 0 0 13px; }
+  .field > span {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 10.5px;
+    letter-spacing: .04em;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 9px 11px;
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+    background: #07111c;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select {
+    padding-right: 30px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="%236f8aa2" stroke-width="1.5"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  input:focus, select:focus {
+    border-color: rgba(69, 212, 255, .55);
+    box-shadow: 0 0 0 3px rgba(69, 212, 255, .09);
+  }
+  .field small { display: block; margin-top: 6px; color: var(--dim); font-size: 10px; line-height: 1.6; }
+  .field-hint { display: block; color: var(--dim); font-size: 10px; line-height: 1.7; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+  input[type="file"] {
+    width: 100%;
+    padding: 8px;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    background: #07111c;
+    border: 1px dashed var(--line-strong);
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 5px 10px;
+    color: #cfe0ee;
+    font: inherit;
+    font-size: 10.5px;
+    background: #142334;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .format {
+    margin: 10px 0;
+    padding: 10px 12px;
+    color: #8fa8bd;
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    background: rgba(5, 11, 18, .65);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .form-error {
+    min-height: 16px;
+    margin: 2px 0 0;
+    color: #ff8a99;
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+  .form-error.pop { animation: shake .25s; }
+  @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    background: rgba(6, 12, 20, .45);
+    border-top: 1px solid var(--line);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 76px;
+    padding: 8px 16px;
+    color: #cfe0ee;
+    font-size: 12px;
+    background: #101c2c;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .btn:hover { background: #152539; border-color: #36536e; }
+  .btn.primary {
+    color: #e9fbff;
+    font-weight: 500;
+    background: linear-gradient(180deg, #1c5d79, #124055);
+    border-color: rgba(69, 212, 255, .42);
+  }
+  .btn.primary:hover {
+    background: linear-gradient(180deg, #227095, #164b63);
+    border-color: rgba(69, 212, 255, .6);
+  }
+  .btn.danger {
+    color: #ffb9c2;
+    background: rgba(255, 107, 127, .09);
+    border-color: rgba(255, 107, 127, .35);
+  }
+  .btn.danger:hover { background: rgba(255, 107, 127, .16); border-color: rgba(255, 107, 127, .55); }
+  .btn.ghost { background: transparent; }
+
+  @media (max-width: 1440px) {
+    .layout { grid-template-columns: 248px minmax(0, 1fr) 344px; }
+  }
+  @media (max-width: 1200px) {
+    .layout { grid-template-columns: 232px minmax(0, 1fr) 320px; }
+    .topstats .stat { min-width: 72px; padding: 6px 10px; }
+    .stat strong { font-size: 15px; }
+  }
+  @media (max-width: 1020px) {
+    body { overflow: auto; }
+    .shell { height: auto; min-height: 100vh; padding: 16px; }
+    .topbar { flex-wrap: wrap; }
+    .layout { grid-template-columns: 1fr; }
+    .stage-panel { height: 560px; }
+    .side { grid-template-columns: 1fr; grid-template-rows: 260px 400px; }
+    .menu-scroll { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .menu-group + .menu-group { border-top: 0; }
+  }
+  @media (max-width: 640px) {
+    .shell { padding: 12px; gap: 12px; }
+    .brand p { white-space: normal; }
+    .topstats { width: 100%; }
+    .stat { flex: 1; min-width: 0; }
+    .stage-panel { height: 460px; }
+    .menu-scroll { display: block; }
+    .empty-screen p { max-width: 230px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge.on-path .line { animation: none; }
+    dialog.modal[open] { animation: none; }
+    .form-error.pop { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="5" cy="6" r="2.2"></circle>
+          <circle cx="19" cy="6" r="2.2"></circle>
+          <circle cx="12" cy="18" r="2.2"></circle>
+          <path d="M7.2 6h9.6M6.2 8.1l4.6 7.8M17.8 8.1l-4.6 7.8"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>路由协议仿真</h1>
+        <p><code>code.cpp</code> 的网页版 · 12 项功能 · 手写最小堆 + Dijkstra</p>
+      </div>
+    </div>
+    <div class="topstats" aria-label="图状态统计">
+      <div class="stat"><span>结点</span><strong id="statNodes">0</strong></div>
+      <div class="stat online"><span>在线</span><strong id="statOnline">0</strong></div>
+      <div class="stat"><span>链路</span><strong id="statEdges">0</strong></div>
+      <div class="stat link"><span>可用</span><strong id="statActive">0</strong></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel menu-panel">
+      <div class="panel-head">
+        <h2>操作菜单</h2>
+        <span class="head-tag">1–12</span>
+      </div>
+      <div class="menu-scroll">
+        <section class="menu-group">
+          <h3>图结构</h3>
+          <button type="button" class="op" data-op="1"><span class="num">01</span><span class="label">添加结点</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="2"><span class="num">02</span><span class="label">添加边</span><span class="chev">›</span></button>
+        </section>
+        <section class="menu-group">
+          <h3>查看与计算</h3>
+          <button type="button" class="op" data-op="3"><span class="num">03</span><span class="label">列出所有边</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="4"><span class="num">04</span><span class="label">列出所有结点</span><span class="chev">›</span></button>
+          <button type="button" class="op accent" data-op="5"><span class="num">05</span><span class="label">运行 Dijkstra</span><span class="chev">›</span></button>
+        </section>
+        <section class="menu-group">
+          <h3>故障与恢复</h3>
+          <button type="button" class="op" data-op="6"><span class="num">06</span><span class="label">关闭一条边</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="7"><span class="num">07</span><span class="label">打开一条边</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="8"><span class="num">08</span><span class="label">关闭一个结点</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="9"><span class="num">09</span><span class="label">打开一个结点</span><span class="chev">›</span></button>
+        </section>
+        <section class="menu-group">
+          <h3>删除与导入</h3>
+          <button type="button" class="op danger" data-op="10"><span class="num">10</span><span class="label">删除一条边</span><span class="chev">›</span></button>
+          <button type="button" class="op danger" data-op="11"><span class="num">11</span><span class="label">删除一个结点</span><span class="chev">›</span></button>
+          <button type="button" class="op" data-op="12"><span class="num">12</span><span class="label">批量导入</span><span class="chev">›</span></button>
+        </section>
+      </div>
+      <div class="menu-note">页面仅实现 <b>code.cpp</b> 菜单中的 <b>1–12</b> 项，功能编号一一对应。</div>
+    </aside>
+
+    <section class="panel stage-panel">
+      <div class="panel-head">
+        <div>
+          <h2>网络拓扑</h2>
+          <p class="sub">结点与链路随操作实时更新</p>
+        </div>
+        <div class="stage-state" id="stageState"><span class="dot"></span>未运行最短路</div>
+      </div>
+      <div class="canvas-wrap">
+        <svg id="topology" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="网络拓扑图"></svg>
+        <div class="empty-screen" id="emptyScreen">
+          <div class="glyph" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+              <circle cx="5" cy="6" r="2"></circle>
+              <circle cx="19" cy="6" r="2"></circle>
+              <circle cx="12" cy="18" r="2"></circle>
+              <path d="M7 6h10M6.2 8l4.6 7.8M17.8 8l-4.6 7.8" stroke-dasharray="2 3"></path>
+            </svg>
+          </div>
+          <h3>图还是空的</h3>
+          <p>用左侧「01 添加结点」逐个建图，或用「12 批量导入」读入 sample_*.txt 文件。</p>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <div class="legend">
+          <span class="legend-item"><i class="dot cyan"></i>在线结点</span>
+          <span class="legend-item"><i class="dot amber"></i>离线结点</span>
+          <span class="legend-item"><i class="line-key"></i>已关闭链路</span>
+          <span class="legend-item"><i class="line-key glow"></i>最短路</span>
+        </div>
+        <span id="stageNote">权重标在链路中点</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel output-panel">
+        <div class="panel-head">
+          <h2>控制台输出</h2>
+          <span class="head-tag">与 code.cpp 提示一致</span>
+        </div>
+        <div class="terminal" id="terminal" aria-live="polite"></div>
+      </section>
+
+      <section class="panel data-panel">
+        <div class="panel-head">
+          <h2>数据视图</h2>
+          <span class="head-tag">只读</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="数据视图切换">
+          <button type="button" class="tab active" data-view="nodes" role="tab" aria-selected="true" aria-controls="viewNodes">结点</button>
+          <button type="button" class="tab" data-view="edges" role="tab" aria-selected="false" aria-controls="viewEdges">边</button>
+          <button type="button" class="tab" data-view="paths" role="tab" aria-selected="false" aria-controls="viewPaths">最短路</button>
+        </div>
+        <div class="view-wrap">
+          <section class="view" id="viewNodes" role="tabpanel" aria-label="结点列表"></section>
+          <section class="view" id="viewEdges" role="tabpanel" aria-label="边列表" hidden></section>
+          <section class="view" id="viewPaths" role="tabpanel" aria-label="最短路结果" hidden></section>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<dialog class="modal" id="opDialog" aria-labelledby="opTitle">
+  <form id="opForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow" id="opEyebrow">操作 01</span>
+        <h3 id="opTitle">添加结点</h3>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="op-desc" id="opDesc"></p>
+
+      <label class="field" id="fieldName" hidden>
+        <span>结点名称</span>
+        <input type="text" id="inputName" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如：北京">
+        <small>不能为空、不能重名，不能包含空格。</small>
+      </label>
+
+      <div class="field-grid" id="fieldEdge" hidden>
+        <label class="field">
+          <span>起点</span>
+          <select id="edgeFrom"></select>
+        </label>
+        <label class="field">
+          <span>终点</span>
+          <select id="edgeTo"></select>
+        </label>
+      </div>
+
+      <label class="field" id="fieldWeight" hidden>
+        <span>权重</span>
+        <input type="number" id="edgeWeight" min="1" step="1" value="1">
+        <small>正整数；自环和 0 / 负数会被拒绝。</small>
+      </label>
+
+      <label class="field" id="fieldSelect" hidden>
+        <span id="selectLabel">选择记录</span>
+        <select id="opSelect"></select>
+        <small id="selectHint"></small>
+      </label>
+
+      <div id="fieldImport" hidden>
+        <label class="field">
+          <span>数据文件</span>
+          <input type="file" id="importFile" accept=".txt,text/plain">
+        </label>
+        <pre class="format">第 1 行：结点数 边数
+之后 n 行：每个结点名（不含空格）
+之后 m 行：起点 终点 权重
+编号是本次导入内的 0 起始下标</pre>
+        <span class="field-hint">UTF-8 编码，带 BOM 也能读；重名、越界、自环、零权重会跳过并计数。</span>
+      </div>
+
+      <p class="form-error" id="opError" role="alert"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close>取消</button>
+      <button type="submit" class="btn primary" id="opSubmit">添加</button>
+    </div>
+  </form>
+</dialog>
+
+<script id="core">
+/* ============================================================
+   核心逻辑：与 code.cpp 一一对应的图结构、最小堆、Dijkstra、导入
+   ============================================================ */
+(function (root, factory) {
+  "use strict";
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.RoutingCore = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  /* ---------- 手写最小堆：比较次序 dist → to → edgeId ---------- */
+  function heapLess(a, b) {
+    if (a.dist !== b.dist) return a.dist < b.dist;
+    if (a.to !== b.to) return a.to < b.to;
+    return a.edgeId < b.edgeId;
+  }
+
+  class MinHeap {
+    constructor() {
+      this.data = [];
+    }
+    get size() {
+      return this.data.length;
+    }
+    push(item) {
+      const data = this.data;
+      data.push(item);
+      let index = data.length - 1;
+      while (index > 0) {
+        const parent = (index - 1) >> 1;
+        if (!heapLess(data[index], data[parent])) break;
+        [data[index], data[parent]] = [data[parent], data[index]];
+        index = parent;
+      }
+    }
+    pop() {
+      const data = this.data;
+      if (!data.length) return null;
+      const top = data[0];
+      const last = data.pop();
+      if (data.length) {
+        data[0] = last;
+        let index = 0;
+        for (;;) {
+          const left = index * 2 + 1;
+          if (left >= data.length) break;
+          const right = left + 1;
+          let best = left;
+          if (right < data.length && heapLess(data[right], data[left])) best = right;
+          if (!heapLess(data[best], data[index])) break;
+          [data[index], data[best]] = [data[best], data[index]];
+          index = best;
+        }
+      }
+      return top;
+    }
+  }
+
+  /* ---------- 图结构 ---------- */
+  function createGraph() {
+    return { nodes: [], edges: [], adj: [] };
+  }
+
+  function findNode(graph, name) {
+    for (let i = 0; i < graph.nodes.length; i += 1) {
+      if (graph.nodes[i].used && graph.nodes[i].s === name) return i;
+    }
+    return -1;
+  }
+
+  function addNode(graph, name) {
+    const clean = typeof name === "string" ? name.trim() : "";
+    if (!clean || /\s/.test(clean) || findNode(graph, clean) >= 0) return -1;
+    const id = graph.nodes.length;
+    graph.nodes.push({ id: id, s: clean, online: true, used: true });
+    graph.adj.push([]);
+    return id;
+  }
+
+  function addEdge(graph, u, v, w) {
+    const n = graph.nodes.length;
+    if (!Number.isInteger(u) || !Number.isInteger(v) || !Number.isInteger(w)) return -1;
+    if (u < 0 || u >= n || v < 0 || v >= n) return -1;
+    if (u === v || w <= 0) return -1;
+    if (!graph.nodes[u].used || !graph.nodes[v].used) return -1;
+    const id = graph.edges.length;
+    graph.edges.push({ id: id, u: u, v: v, w: w, active: true, used: true });
+    graph.adj[u].push(id);
+    graph.adj[v].push(id);
+    return id;
+  }
+
+  function deleteEdge(graph, eid) {
+    if (!Number.isInteger(eid) || eid < 0 || eid >= graph.edges.length) return false;
+    if (!graph.edges[eid].used) return false;
+    graph.edges[eid].used = false;
+    graph.edges[eid].active = false;
+    return true;
+  }
+
+  function deleteNode(graph, nid) {
+    if (!Number.isInteger(nid) || nid < 0 || nid >= graph.nodes.length) return -1;
+    if (!graph.nodes[nid].used) return -1;
+    graph.nodes[nid].used = false;
+    graph.nodes[nid].online = false;
+    let count = 0;
+    graph.adj[nid].forEach(function (eid) {
+      if (graph.edges[eid].used) {
+        graph.edges[eid].used = false;
+        graph.edges[eid].active = false;
+        count += 1;
+      }
+    });
+    return count;
+  }
+
+  /* ---------- Dijkstra ---------- */
+  function dijkstra(graph, source) {
+    const n = graph.nodes.length;
+    const result = {
+      source: source,
+      dist: new Array(n).fill(Infinity),
+      prev: new Array(n).fill(-1),
+      prevEdge: new Array(n).fill(-1),
+      visited: new Array(n).fill(false),
+      order: []
+    };
+    if (!Number.isInteger(source) || source < 0 || source >= n) return result;
+    if (!graph.nodes[source].online || !graph.nodes[source].used) return result;
+
+    result.dist[source] = 0;
+    result.visited[source] = true;
+    result.order.push(source);
+
+    const queue = new MinHeap();
+    graph.adj[source].forEach(function (eid) {
+      const edge = graph.edges[eid];
+      if (!edge.active || !edge.used) return;
+      const to = edge.u === source ? edge.v : edge.u;
+      if (!graph.nodes[to].online || !graph.nodes[to].used) return;
+      if (edge.w < result.dist[to]) {
+        result.dist[to] = edge.w;
+        result.prev[to] = source;
+        result.prevEdge[to] = eid;
+        queue.push({ from: source, to: to, edgeId: eid, dist: edge.w });
+      }
+    });
+
+    while (queue.size) {
+      const current = queue.pop();
+      const u = current.to;
+      if (current.dist !== result.dist[u]) continue;
+      if (result.visited[u]) continue;
+      result.visited[u] = true;
+      result.order.push(u);
+      graph.adj[u].forEach(function (eid) {
+        const edge = graph.edges[eid];
+        if (!edge.active || !edge.used) return;
+        const to = edge.u === u ? edge.v : edge.u;
+        if (!graph.nodes[to].online || !graph.nodes[to].used) return;
+        const nd = result.dist[u] + edge.w;
+        if (nd < result.dist[to]) {
+          result.dist[to] = nd;
+          result.prev[to] = u;
+          result.prevEdge[to] = eid;
+          queue.push({ from: u, to: to, edgeId: eid, dist: nd });
+        }
+      });
+    }
+    return result;
+  }
+
+  /* ---------- 批量导入 ---------- */
+  function parseImport(graph, text) {
+    const result = {
+      ok: true,
+      fatal: null,
+      softError: null,
+      nodesAdded: 0,
+      nodesSkipped: 0,
+      edgesAdded: 0,
+      edgesSkipped: 0
+    };
+    let source = typeof text === "string" ? text : "";
+    if (source.charCodeAt(0) === 0xFEFF) source = source.slice(1);
+    const trimmed = source.trim();
+    const tokens = trimmed ? trimmed.split(/\s+/) : [];
+    let pos = 0;
+
+    function readInt() {
+      if (pos >= tokens.length) return null;
+      const token = tokens[pos];
+      pos += 1;
+      if (!/^[+-]?\d+$/.test(token)) return NaN;
+      const value = Number(token);
+      return Number.isSafeInteger(value) ? value : NaN;
+    }
+
+    const n = readInt();
+    const m = readInt();
+    if (n === null || m === null || Number.isNaN(n) || Number.isNaN(m)) {
+      result.ok = false;
+      result.fatal = '文件格式错误：第一行应该是 "结点数 边数"。';
+      return result;
+    }
+    if (n < 0 || m < 0) {
+      result.ok = false;
+      result.fatal = "文件格式错误：结点数和边数不能是负数。";
+      return result;
+    }
+
+    const map = new Map();
+    for (let i = 0; i < n; i += 1) {
+      if (pos >= tokens.length) {
+        result.ok = false;
+        result.fatal = "文件提前结束：只读到 " + i + " 个结点名。";
+        return result;
+      }
+      const name = tokens[pos];
+      pos += 1;
+      const id = addNode(graph, name);
+      map.set(i, id);
+      if (id >= 0) result.nodesAdded += 1;
+      else result.nodesSkipped += 1;
+    }
+
+    for (let i = 0; i < m; i += 1) {
+      if (pos + 2 >= tokens.length) {
+        result.ok = false;
+        result.softError = "文件提前结束：只读到 " + i + " 条边。";
+        break;
+      }
+      const u = readInt();
+      const v = readInt();
+      const w = readInt();
+      const indexesOk = Number.isInteger(u) && Number.isInteger(v) && u >= 0 && u < n && v >= 0 && v < n;
+      const idsOk = indexesOk && map.get(u) >= 0 && map.get(v) >= 0;
+      const added = idsOk && Number.isInteger(w) && addEdge(graph, map.get(u), map.get(v), w) >= 0;
+      if (added) result.edgesAdded += 1;
+      else result.edgesSkipped += 1;
+    }
+
+    return result;
+  }
+
+  return {
+    MinHeap: MinHeap,
+    createGraph: createGraph,
+    findNode: findNode,
+    addNode: addNode,
+    addEdge: addEdge,
+    deleteEdge: deleteEdge,
+    deleteNode: deleteNode,
+    dijkstra: dijkstra,
+    parseImport: parseImport
+  };
+});
+</script>
+
+<script id="ui">
+(function () {
+  "use strict";
+
+  const C = window.RoutingCore;
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+  const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+
+  const W = 1000;
+  const H = 680;
+  const graph = C.createGraph();
+  const state = {
+    result: null,
+    source: -1,
+    positions: new Map(),
+    layoutKey: "",
+    view: "nodes",
+    op: 0
+  };
+
+  const terminal = $("#terminal");
+  const dialog = $("#opDialog");
+  const form = $("#opForm");
+
+  /* ============================================================
+     控制台输出
+     ============================================================ */
+  function logLine(text, cls) {
+    const line = document.createElement("div");
+    line.className = "term-line" + (cls ? " " + cls : "");
+    line.textContent = text;
+    terminal.appendChild(line);
+    while (terminal.children.length > 400) terminal.removeChild(terminal.firstElementChild);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  function logCmd(text) {
+    logLine("› " + text, "cmd");
+  }
+
+  function pad2(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  /* ============================================================
+     自动布局
+     ============================================================ */
+  function topologyKey() {
+    const nodes = graph.nodes.filter((node) => node.used)
+      .map((node) => node.id + ":" + node.s).join("|");
+    const edges = graph.edges.filter((edge) => edge.used)
+      .map((edge) => edge.id + ":" + edge.u + "-" + edge.v + "-" + edge.w).join("|");
+    return nodes + "#" + edges;
+  }
+
+  function computeLayout() {
+    const active = graph.nodes.filter((node) => node.used);
+    if (!active.length) {
+      state.positions = new Map();
+      return;
+    }
+
+    const count = active.length;
+    let cols = 1;
+    let rows = count;
+    let bestScore = Infinity;
+    for (let candidate = 1; candidate <= count; candidate += 1) {
+      const candidateRows = Math.ceil(count / candidate);
+      const empty = candidate * candidateRows - count;
+      const score = Math.abs(Math.log((candidate / candidateRows) / 1.45)) * 3 +
+        (empty / count) * 4 + candidateRows * 0.02;
+      if (score < bestScore) {
+        bestScore = score;
+        cols = candidate;
+        rows = candidateRows;
+      }
+    }
+
+    if (count === 3) {
+      cols = 2;
+      rows = 2;
+    }
+
+    const usableW = 820;
+    const usableH = 500;
+    let spacing = Math.min(
+      cols > 1 ? usableW / (cols - 1) : 300,
+      rows > 1 ? usableH / (rows - 1) : 300,
+      300
+    );
+    spacing = Math.max(spacing, 110);
+
+    function hashText(text) {
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i += 1) {
+        hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    const points = active.map((node, index) => {
+      const row = Math.floor(index / cols);
+      const col = index % cols;
+      const rowCount = Math.min(cols, count - row * cols);
+      const hash = hashText(node.s + ":" + node.id);
+      const jitterX = ((hash % 1000) / 1000 - 0.5) * spacing * 0.07;
+      const jitterY = (((hash >>> 10) % 1000) / 1000 - 0.5) * spacing * 0.07;
+      return {
+        id: node.id,
+        x: W / 2 + (col - (rowCount - 1) / 2) * spacing + jitterX,
+        y: H / 2 + (row - (rows - 1) / 2) * spacing + jitterY
+      };
+    });
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    points.forEach((point) => {
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x);
+      maxY = Math.max(maxY, point.y);
+    });
+
+    if (count === 1) {
+      points[0].x = W / 2;
+      points[0].y = H / 2;
+    } else {
+      const spanX = Math.max(maxX - minX, 1);
+      const spanY = Math.max(maxY - minY, 1);
+      const padX = 85;
+      const padY = 80;
+      const cap = count <= 6 ? 1.9 : 1.45;
+      const scale = Math.min((W - padX * 2) / spanX, (H - padY * 2) / spanY, cap);
+      const midX = (minX + maxX) / 2;
+      const midY = (minY + maxY) / 2;
+      points.forEach((point) => {
+        point.x = W / 2 + (point.x - midX) * scale;
+        point.y = H / 2 + (point.y - midY) * scale;
+      });
+    }
+
+    state.positions = new Map(points.map((point) => [point.id, { x: point.x, y: point.y }]));
+  }
+
+  /* ============================================================
+     拓扑绘制
+     ============================================================ */
+  function shortName(name) {
+    let out = "";
+    let width = 0;
+    Array.from(name).forEach((ch) => {
+      const charWidth = /[\u0000-\u00ff]/.test(ch) ? 7 : 12.5;
+      if (width + charWidth > 50) return;
+      out += ch;
+      width += charWidth;
+    });
+    return Array.from(out).length < Array.from(name).length ? out + "…" : out;
+  }
+
+  function buildGeometries(edges) {
+    const groups = new Map();
+    edges.forEach((edge) => {
+      const key = Math.min(edge.u, edge.v) + "-" + Math.max(edge.u, edge.v);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(edge);
+    });
+
+    const geometries = new Map();
+    groups.forEach((group) => {
+      group.sort((a, b) => a.id - b.id);
+      const total = group.length;
+      group.forEach((edge, index) => {
+        const start = state.positions.get(edge.u);
+        const end = state.positions.get(edge.v);
+        if (!start || !end) return;
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const nx = -dy / length;
+        const ny = dx / length;
+        const bend = total > 1 ? (index - (total - 1) / 2) * 58 : 0;
+        const midX = (start.x + end.x) / 2;
+        const midY = (start.y + end.y) / 2;
+        if (!bend) {
+          geometries.set(edge.id, {
+            d: "M " + start.x + " " + start.y + " L " + end.x + " " + end.y,
+            lx: midX,
+            ly: midY,
+            bend: 0
+          });
+        } else {
+          const controlX = midX + nx * bend * 2;
+          const controlY = midY + ny * bend * 2;
+          geometries.set(edge.id, {
+            d: "M " + start.x + " " + start.y + " Q " + controlX + " " + controlY + " " + end.x + " " + end.y,
+            lx: 0.25 * start.x + 0.5 * controlX + 0.25 * end.x,
+            ly: 0.25 * start.y + 0.5 * controlY + 0.25 * end.y,
+            bend: bend
+          });
+        }
+      });
+    });
+    return geometries;
+  }
+
+  function buildLabelPositions(edges, geometries, pathEdges) {
+    const labels = new Map();
+    if (state.positions.size > 18) return labels;
+
+    const nodes = graph.nodes.filter((node) => node.used).map((node) => {
+      const point = state.positions.get(node.id);
+      return point ? { x: point.x, y: point.y } : null;
+    }).filter(Boolean);
+    const placed = [];
+    const ordered = edges.slice().sort((a, b) => {
+      const pathA = pathEdges.has(a.id) ? 0 : 1;
+      const pathB = pathEdges.has(b.id) ? 0 : 1;
+      return pathA - pathB || a.id - b.id;
+    });
+
+    function hitsNode(x, y, width, height) {
+      return nodes.some((node) => {
+        const bodyHit = Math.abs(node.x - x) < 34 + width / 2 &&
+          Math.abs(node.y - y) < 34 + height / 2;
+        const subHit = Math.abs(node.x - x) < 24 + width / 2 &&
+          Math.abs(node.y + 45 - y) < 8 + height / 2;
+        return bodyHit || subHit;
+      });
+    }
+
+    function hitsLabel(x, y, width, height) {
+      return placed.some((rect) =>
+        Math.abs(rect.x - x) < (rect.w + width) / 2 + 4 &&
+        Math.abs(rect.y - y) < (rect.h + height) / 2 + 3);
+    }
+
+    ordered.forEach((edge) => {
+      const geometry = geometries.get(edge.id);
+      const start = state.positions.get(edge.u);
+      const end = state.positions.get(edge.v);
+      if (!geometry || !start || !end) return;
+      const width = Math.max(23, 13 + String(edge.w).length * 6.4);
+      const height = 17;
+      let chosen = null;
+
+      if (!geometry.bend) {
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const nx = -dy / length;
+        const ny = dx / length;
+        const steps = [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75];
+        const offsets = [0, -9, 9];
+        for (const step of steps) {
+          for (const offset of offsets) {
+            const x = start.x + dx * step + nx * offset;
+            const y = start.y + dy * step + ny * offset;
+            if (x < 32 || x > W - 32 || y < 32 || y > H - 32) continue;
+            if (hitsNode(x, y, width, height) || hitsLabel(x, y, width, height)) continue;
+            chosen = { x: x, y: y };
+            break;
+          }
+          if (chosen) break;
+        }
+      }
+
+      if (!chosen) chosen = { x: geometry.lx, y: geometry.ly };
+      placed.push({ x: chosen.x, y: chosen.y, w: width, h: height });
+      labels.set(edge.id, chosen);
+    });
+
+    return labels;
+  }
+
+  function edgeMarkup(edge, geometry, onPath) {
+    const from = graph.nodes[edge.u];
+    const to = graph.nodes[edge.v];
+    const classes = ["edge"];
+    if (!edge.active) classes.push("closed");
+    if (onPath) classes.push("on-path");
+    return '<g class="' + classes.join(" ") + '" data-edge="' + edge.id + '">' +
+      "<title>边 #" + edge.id + "：" + esc(from.s) + " ↔ " + esc(to.s) +
+      "，权重 " + edge.w + (edge.active ? "" : "，已关闭") + "</title>" +
+      '<path class="hit" d="' + geometry.d + '"></path>' +
+      '<path class="line" d="' + geometry.d + '"></path>' +
+    "</g>";
+  }
+
+  function weightLabelMarkup(edge, position, onPath) {
+    const width = Math.max(23, 13 + String(edge.w).length * 6.4);
+    const classes = ["wlabel"];
+    if (!edge.active) classes.push("closed");
+    if (onPath) classes.push("on-path");
+    return '<g class="' + classes.join(" ") + '" transform="translate(' + position.x + " " + position.y + ')">' +
+      '<rect x="' + (-width / 2) + '" y="-8.5" width="' + width + '" height="17" rx="8.5"></rect>' +
+      "<text>" + edge.w + "</text>" +
+    "</g>";
+  }
+
+  function collectPathEdges() {
+    const pathEdges = new Set();
+    const result = state.result;
+    if (!result) return pathEdges;
+    for (let i = 0; i < graph.nodes.length; i += 1) {
+      if (i === result.source) continue;
+      const node = graph.nodes[i];
+      if (!node.used || !node.online) continue;
+      if (!Number.isFinite(result.dist[i])) continue;
+      let current = i;
+      let guard = 0;
+      while (current !== result.source && current >= 0 && guard < graph.nodes.length) {
+        const edgeId = result.prevEdge[current];
+        if (edgeId < 0) break;
+        pathEdges.add(edgeId);
+        current = result.prev[current];
+        guard += 1;
+      }
+    }
+    return pathEdges;
+  }
+
+  function nodeMarkup(node) {
+    const point = state.positions.get(node.id);
+    if (!point) return "";
+    const result = state.result;
+    const isSource = !!result && result.source === node.id;
+    const isVisited = !!result && result.visited[node.id];
+    const classes = ["node", node.online ? "online" : "offline"];
+    if (isSource) classes.push("is-source");
+    if (isVisited && !isSource) classes.push("settled");
+    if (result && node.online && !isVisited) classes.push("unreached");
+
+    let sub = "#" + node.id;
+    if (result && state.positions.size <= 18) {
+      if (!node.online) sub += " · 离线";
+      else if (isSource) sub += " · 源点";
+      else if (Number.isFinite(result.dist[node.id])) sub += " · " + result.dist[node.id];
+      else sub += " · ∞";
+    }
+
+    const tag = isSource
+      ? '<g class="source-tag" transform="translate(0 -48)"><rect x="-19" y="-8.5" width="38" height="17" rx="8.5"></rect><text>源点</text></g>'
+      : "";
+
+    return '<g class="' + classes.join(" ") + '" transform="translate(' + point.x + " " + point.y +
+      ')" data-node="' + node.id + '">' +
+      "<title>结点 #" + node.id + "：" + esc(node.s) + "（" + (node.online ? "在线" : "离线") + "）</title>" +
+      '<circle class="gap" r="37"></circle>' +
+      '<circle class="halo" r="38"></circle>' +
+      '<circle class="body" r="30"></circle>' +
+      tag +
+      '<text class="name">' + esc(shortName(node.s)) + "</text>" +
+      '<text class="sub" y="45">' + esc(sub) + "</text>" +
+    "</g>";
+  }
+
+  function renderGraph() {
+    const svg = $("#topology");
+    const activeNodes = graph.nodes.filter((node) => node.used);
+    $("#emptyScreen").hidden = activeNodes.length > 0;
+
+    const key = topologyKey();
+    if (key !== state.layoutKey) {
+      computeLayout();
+      state.layoutKey = key;
+    }
+
+    const activeEdges = graph.edges.filter((edge) => edge.used);
+    const pathEdges = collectPathEdges();
+    const geometries = buildGeometries(activeEdges);
+    const labelPositions = buildLabelPositions(activeEdges, geometries, pathEdges);
+    let plainEdges = "";
+    let pathEdgeMarkup = "";
+    let labelMarkup = "";
+
+    activeEdges.forEach((edge) => {
+      const geometry = geometries.get(edge.id);
+      if (!geometry) return;
+      const onPath = pathEdges.has(edge.id);
+      const markup = edgeMarkup(edge, geometry, onPath);
+      if (onPath) pathEdgeMarkup += markup;
+      else plainEdges += markup;
+      const labelPoint = labelPositions.get(edge.id);
+      if (labelPoint) labelMarkup += weightLabelMarkup(edge, labelPoint, onPath);
+    });
+
+    const nodes = activeNodes.map(nodeMarkup).join("");
+    svg.classList.toggle("dense", activeNodes.length > 18);
+    svg.innerHTML = '<g class="edge-layer">' + plainEdges + pathEdgeMarkup +
+      '</g><g class="label-layer">' + labelMarkup +
+      '</g><g class="node-layer">' + nodes + "</g>";
+  }
+
+  /* ============================================================
+     数据视图
+     ============================================================ */
+  function reconstructPath(result, target) {
+    const path = [];
+    let current = target;
+    let guard = 0;
+    while (current >= 0 && guard <= graph.nodes.length) {
+      path.push(current);
+      if (current === result.source) return path.reverse();
+      current = result.prev[current];
+      guard += 1;
+    }
+    return null;
+  }
+
+  function renderNodeTable() {
+    const view = $("#viewNodes");
+    if (!graph.nodes.length) {
+      view.innerHTML = '<div class="placeholder"><strong>还没有结点</strong><p>执行「01 添加结点」或「12 批量导入」。</p></div>';
+      return;
+    }
+    const rows = graph.nodes.map((node) => {
+      const badge = !node.used
+        ? '<span class="badge dead">已删除</span>'
+        : node.online
+          ? '<span class="badge ok">在线</span>'
+          : '<span class="badge off">离线</span>';
+      return '<tr class="' + (node.used ? "" : "row-dead") + '">' +
+        '<td class="id">' + node.id + "</td>" +
+        "<td>" + esc(node.s) + "</td>" +
+        "<td>" + badge + "</td>" +
+      "</tr>";
+    }).join("");
+    view.innerHTML = '<table><thead><tr><th>ID</th><th>名称</th><th>状态</th></tr></thead><tbody>' +
+      rows + "</tbody></table>";
+  }
+
+  function renderEdgeTable() {
+    const view = $("#viewEdges");
+    if (!graph.edges.length) {
+      view.innerHTML = '<div class="placeholder"><strong>还没有边</strong><p>执行「02 添加边」或通过「12 批量导入」读入。</p></div>';
+      return;
+    }
+    const rows = graph.edges.map((edge) => {
+      const badge = !edge.used
+        ? '<span class="badge dead">已删除</span>'
+        : edge.active
+          ? '<span class="badge ok">正常</span>'
+          : '<span class="badge off">已关闭</span>';
+      return '<tr class="' + (edge.used ? "" : "row-dead") + '">' +
+        '<td class="id">' + edge.id + "</td>" +
+        "<td>" + esc(graph.nodes[edge.u].s) + ' <span class="arrow">↔</span> ' + esc(graph.nodes[edge.v].s) + "</td>" +
+        '<td class="num">' + edge.w + "</td>" +
+        "<td>" + badge + "</td>" +
+      "</tr>";
+    }).join("");
+    view.innerHTML = '<table><thead><tr><th>ID</th><th>链路</th><th>权重</th><th>状态</th></tr></thead><tbody>' +
+      rows + "</tbody></table>";
+  }
+
+  function renderPathView() {
+    const view = $("#viewPaths");
+    if (!state.result) {
+      view.innerHTML = '<div class="placeholder"><strong>还没有运行最短路</strong><p>执行「05 运行 Dijkstra」，选择一个在线结点作为源点。</p></div>';
+      return;
+    }
+
+    const result = state.result;
+    const source = graph.nodes[result.source];
+    let reachable = 0;
+    let unreachable = 0;
+    let offline = 0;
+    let rows = "";
+
+    graph.nodes.forEach((node, index) => {
+      if (index === result.source) return;
+      if (!node.used) return;
+      if (!node.online) {
+        offline += 1;
+        rows += "<tr>" +
+          "<td>" + esc(node.s) + "</td>" +
+          '<td class="num">—</td>' +
+          '<td><span class="badge off">离线中</span></td>' +
+        "</tr>";
+        return;
+      }
+      if (!Number.isFinite(result.dist[index])) {
+        unreachable += 1;
+        rows += "<tr>" +
+          "<td>" + esc(node.s) + "</td>" +
+          '<td class="num">∞</td>' +
+          '<td class="path-cell">N/A</td>' +
+        "</tr>";
+        return;
+      }
+      reachable += 1;
+      const path = reconstructPath(result, index) || [];
+      const text = path.map((id) => esc(graph.nodes[id].s))
+        .join('<span class="arrow"> → </span>');
+      rows += "<tr>" +
+        "<td>" + esc(node.s) + "</td>" +
+        '<td class="num">' + result.dist[index] + "</td>" +
+        '<td class="path-cell">' + text + "</td>" +
+      "</tr>";
+    });
+
+    if (!rows) rows = '<tr><td colspan="3" class="empty-row">除源点外没有其他可输出的结点。</td></tr>';
+
+    view.innerHTML =
+      '<div class="result-summary">' +
+        '<span class="source-chip">源点 <strong>' + esc(source.s) + "</strong></span>" +
+        '<span class="result-stats">' +
+          '<span class="reach"><b>' + reachable + "</b> 可达</span>" +
+          '<span class="miss"><b>' + unreachable + "</b> 不可达</span>" +
+          '<span><b>' + offline + "</b> 离线</span>" +
+        "</span>" +
+      "</div>" +
+      '<table><thead><tr><th>目标</th><th>距离</th><th>路径</th></tr></thead><tbody>' +
+        rows + "</tbody></table>";
+  }
+
+  function renderStats() {
+    const usedNodes = graph.nodes.filter((node) => node.used);
+    const usedEdges = graph.edges.filter((edge) => edge.used);
+    $("#statNodes").textContent = String(usedNodes.length);
+    $("#statOnline").textContent = String(usedNodes.filter((node) => node.online).length);
+    $("#statEdges").textContent = String(usedEdges.length);
+    $("#statActive").textContent = String(usedEdges.filter((edge) => edge.active).length);
+    $("#stageNote").textContent = usedNodes.length > 18
+      ? "密集视图隐藏权重与距离标注 · 详见数据视图"
+      : "权重标在链路中点";
+
+    const stageState = $("#stageState");
+    if (state.result) {
+      stageState.classList.add("running");
+      stageState.innerHTML = '<span class="dot"></span>已运行 · 源点 ' + esc(graph.nodes[state.result.source].s);
+    } else {
+      stageState.classList.remove("running");
+      stageState.innerHTML = '<span class="dot"></span>未运行最短路';
+    }
+  }
+
+  function setView(name) {
+    state.view = name;
+    $$(".tab").forEach((tab) => {
+      const active = tab.dataset.view === name;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    ["nodes", "edges", "paths"].forEach((key) => {
+      const panel = $("#view" + key.charAt(0).toUpperCase() + key.slice(1));
+      if (panel) panel.hidden = key !== name;
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderGraph();
+    renderNodeTable();
+    renderEdgeTable();
+    renderPathView();
+    setView(state.view);
+  }
+
+  /* ============================================================
+     弹窗与 12 项操作
+     ============================================================ */
+  function resetFields() {
+    ["fieldName", "fieldEdge", "fieldWeight", "fieldSelect", "fieldImport"].forEach((id) => {
+      const field = $("#" + id);
+      if (field) field.hidden = true;
+    });
+    $("#opError").textContent = "";
+  }
+
+  function showDialog(op, title, desc, submitText, danger) {
+    state.op = op;
+    $("#opEyebrow").textContent = "操作 " + pad2(op);
+    $("#opTitle").textContent = title;
+    $("#opDesc").textContent = desc;
+    const submit = $("#opSubmit");
+    submit.textContent = submitText;
+    submit.classList.toggle("danger", !!danger);
+    submit.classList.toggle("primary", !danger);
+    form.reset();
+    resetFields();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function closeDialog() {
+    if (dialog.open) dialog.close();
+  }
+
+  function dialogError(message) {
+    const error = $("#opError");
+    error.textContent = message;
+    error.classList.remove("pop");
+    void error.offsetWidth;
+    error.classList.add("pop");
+    logLine(message, "err");
+  }
+
+  function afterMutation(view) {
+    state.result = null;
+    if (state.source >= 0) {
+      const source = graph.nodes[state.source];
+      if (!source || !source.used) state.source = -1;
+    }
+    renderAll();
+    setView(view);
+  }
+
+  function openAddNode() {
+    showDialog(1, "添加结点", "输入结点名称。名称不能为空、不能重名，也不能包含空格。", "添加结点", false);
+    $("#fieldName").hidden = false;
+    setTimeout(() => $("#inputName").focus(), 30);
+  }
+
+  function openAddEdge() {
+    const nodes = graph.nodes.filter((node) => node.used);
+    if (!nodes.length) {
+      logLine("图里还没有结点，先加结点。", "err");
+      return;
+    }
+    if (nodes.length < 2) {
+      logLine("至少需要两个结点才能添加边。", "err");
+      return;
+    }
+    showDialog(2, "添加边", "选择起点和终点，输入正整数权重。自环会被拒绝，重边允许。", "添加边", false);
+    $("#fieldEdge").hidden = false;
+    $("#fieldWeight").hidden = false;
+    const options = nodes.map((node) => '<option value="' + node.id + '">#' + node.id + " " + esc(node.s) + "</option>").join("");
+    $("#edgeFrom").innerHTML = options;
+    $("#edgeTo").innerHTML = options;
+    $("#edgeTo").value = String(nodes[1].id);
+    $("#edgeWeight").value = "1";
+  }
+
+  function openSource() {
+    const nodes = graph.nodes.filter((node) => node.used);
+    if (!nodes.length) {
+      logLine("图里还没有结点，先加结点。", "err");
+      return;
+    }
+    const online = nodes.filter((node) => node.online);
+    if (!online.length) {
+      logLine("没有在线的结点可以作为源点。", "err");
+      return;
+    }
+    showDialog(5, "运行 Dijkstra", "选择源点，计算它到所有结点的最短距离和完整路径。", "运行", false);
+    $("#fieldSelect").hidden = false;
+    $("#selectLabel").textContent = "源结点";
+    $("#opSelect").innerHTML = online.map((node) =>
+      '<option value="' + node.id + '">#' + node.id + " · " + esc(node.s) + "</option>").join("");
+    if (online.some((node) => node.id === state.source)) {
+      $("#opSelect").value = String(state.source);
+    }
+    $("#selectHint").textContent = "只列出已添加且在线的结点。";
+  }
+
+  const EDGE_OPS = {
+    6: {
+      title: "关闭一条边",
+      desc: "模拟链路故障：被关闭的边不再参与最短路计算，可以在「07 打开一条边」恢复。",
+      submit: "关闭这条边",
+      hint: "关闭后可以在「07 打开一条边」恢复。"
+    },
+    7: {
+      title: "打开一条边",
+      desc: "恢复链路，使其重新参与最短路计算。",
+      submit: "打开这条边",
+      hint: "已关闭的链路会标注「已关闭」，打开后恢复正常。"
+    },
+    10: {
+      title: "删除一条边",
+      desc: "逻辑删除该边，ID 不会被重新分配，删除后不可恢复。",
+      submit: "删除这条边",
+      hint: "这是逻辑删除，边 ID 不会被再次使用。",
+      danger: true
+    }
+  };
+
+  const NODE_OPS = {
+    8: {
+      title: "关闭一个结点",
+      desc: "模拟结点故障：所有经过该结点的路径都会失效，可以在「09 打开一个结点」恢复。",
+      submit: "关闭这个结点",
+      hint: "关闭后该结点不参与最短路计算。"
+    },
+    9: {
+      title: "打开一个结点",
+      desc: "恢复结点，使其重新参与最短路计算。",
+      submit: "打开这个结点",
+      hint: "打开后与它相连的可用链路会重新生效。"
+    },
+    11: {
+      title: "删除一个结点",
+      desc: "逻辑删除该结点，同时删除挂在它上面的边；ID 不会被重新分配，删除后不可恢复。",
+      submit: "删除这个结点",
+      hint: "删除会连带删除相关边，且不可恢复。",
+      danger: true
+    }
+  };
+
+  function openEdgeOperation(op) {
+    const edges = graph.edges.filter((edge) => edge.used);
+    if (!edges.length) {
+      logLine("图里还没有可操作的边。", "err");
+      return;
+    }
+    const meta = EDGE_OPS[op];
+    showDialog(op, meta.title, meta.desc, meta.submit, meta.danger);
+    $("#fieldSelect").hidden = false;
+    $("#selectLabel").textContent = "选择边";
+    $("#opSelect").innerHTML = edges.map((edge) =>
+      '<option value="' + edge.id + '">#' + edge.id + " · " +
+      esc(graph.nodes[edge.u].s) + " ↔ " + esc(graph.nodes[edge.v].s) +
+      " · 权重 " + edge.w + (edge.active ? "" : "（已关闭）") + "</option>").join("");
+    $("#selectHint").textContent = meta.hint;
+  }
+
+  function openNodeOperation(op) {
+    const nodes = graph.nodes.filter((node) => node.used);
+    if (!nodes.length) {
+      logLine("图里还没有可操作的结点。", "err");
+      return;
+    }
+    const meta = NODE_OPS[op];
+    showDialog(op, meta.title, meta.desc, meta.submit, meta.danger);
+    $("#fieldSelect").hidden = false;
+    $("#selectLabel").textContent = "选择结点";
+    $("#opSelect").innerHTML = nodes.map((node) =>
+      '<option value="' + node.id + '">#' + node.id + " · " + esc(node.s) +
+      "（" + (node.online ? "在线" : "离线") + "）</option>").join("");
+    $("#selectHint").textContent = meta.hint;
+  }
+
+  function openImport() {
+    showDialog(12, "批量导入", "选择一个文本文件，一次导入结点和边。格式与 code.cpp 的导入格式完全一致。", "开始导入", false);
+    $("#fieldImport").hidden = false;
+  }
+
+  /* ============================================================
+     具体操作
+     ============================================================ */
+  function submitAddNode() {
+    const name = $("#inputName").value.trim();
+    if (!name) return dialogError("结点名称不能为空。");
+    if (/\s/.test(name)) return dialogError("结点名称不能包含空格。");
+    const id = C.addNode(graph, name);
+    if (id < 0) return dialogError("结点添加失败：名字为空或重名。");
+    logLine('结点 "' + name + '" 添加成功, ID: ' + id, "ok");
+    closeDialog();
+    afterMutation("nodes");
+  }
+
+  function submitAddEdge() {
+    const u = Number($("#edgeFrom").value);
+    const v = Number($("#edgeTo").value);
+    const weightText = $("#edgeWeight").value.trim();
+    if (!/^\d+$/.test(weightText) || Number(weightText) <= 0) {
+      return dialogError("权重必须是正整数。");
+    }
+    if (u === v) return dialogError("起点和终点不能是同一个结点。");
+    const weight = Number(weightText);
+    const id = C.addEdge(graph, u, v, weight);
+    if (id < 0) return dialogError("边添加失败：结点无效或权重非法。");
+    logLine("边添加成功,ID: " + id, "ok");
+    closeDialog();
+    afterMutation("edges");
+  }
+
+  function runDijkstraById(source) {
+    const node = graph.nodes[source];
+    if (!node || !node.used || !node.online) {
+      return dialogError("结点ID 不在线或已删除。");
+    }
+    const result = C.dijkstra(graph, source);
+    state.result = result;
+    state.source = source;
+    closeDialog();
+    renderAll();
+    setView("paths");
+    printDijkstra(result);
+  }
+
+  function printDijkstra(result) {
+    const source = graph.nodes[result.source];
+    logLine("Source: " + source.s, "ok");
+    graph.nodes.forEach((node, index) => {
+      if (index === result.source) return;
+      if (!node.used) return;
+      if (!node.online) {
+        logLine("To: " + node.s + " 离线中...", "dim");
+        return;
+      }
+      if (!Number.isFinite(result.dist[index])) {
+        logLine("To: " + node.s + ", Distance: ∞, Path: N/A", "warn");
+        return;
+      }
+      const path = reconstructPath(result, index) || [];
+      const text = path.map((id) => graph.nodes[id].s).join(" -> ");
+      logLine("To: " + node.s + ", Distance: " + result.dist[index] + ", Path: " + text);
+    });
+  }
+
+  function changeEdgeActive(id, active) {
+    const edge = graph.edges[id];
+    if (!edge || !edge.used) return dialogError("无效的边ID。");
+    edge.active = active;
+    logLine("边ID: " + id + " 已" + (active ? "打开" : "关闭") + "。", "ok");
+    closeDialog();
+    afterMutation("edges");
+  }
+
+  function changeNodeOnline(id, online) {
+    const node = graph.nodes[id];
+    if (!node || !node.used) return dialogError("无效的结点ID。");
+    node.online = online;
+    logLine("结点ID: " + id + " 已" + (online ? "打开" : "关闭") + "。", "ok");
+    closeDialog();
+    afterMutation("nodes");
+  }
+
+  function removeEdge(id) {
+    if (!C.deleteEdge(graph, id)) {
+      return dialogError("无效的边ID（不存在或已删除）。");
+    }
+    logLine("边ID: " + id + " 已删除（只做标记，ID 不会被重新分配）。", "ok");
+    closeDialog();
+    afterMutation("edges");
+  }
+
+  function removeNode(id) {
+    const count = C.deleteNode(graph, id);
+    if (count < 0) {
+      return dialogError("无效的结点ID（不存在或已删除）。");
+    }
+    let message = "结点ID: " + id + " 已删除（只做标记，ID 不会被重新分配）";
+    if (count > 0) message += "，同时删除了 " + count + " 条相关边";
+    logLine(message + "。", "ok");
+    closeDialog();
+    afterMutation("nodes");
+  }
+
+  function importSummary(result) {
+    let text = "导入完成：新增结点 " + result.nodesAdded + " 个";
+    if (result.nodesSkipped) text += "（跳过重名或非法 " + result.nodesSkipped + " 个）";
+    text += "，新增边 " + result.edgesAdded + " 条";
+    if (result.edgesSkipped) text += "（跳过非法 " + result.edgesSkipped + " 条）";
+    return text + "。";
+  }
+
+  async function submitImport() {
+    const input = $("#importFile");
+    const file = input.files && input.files[0];
+    if (!file) return dialogError("请选择要导入的文本文件。");
+    logLine("文件：" + file.name, "dim");
+    let text;
+    try {
+      text = await file.text();
+    } catch (error) {
+      return dialogError("读取文件失败。");
+    }
+    const imported = C.parseImport(graph, text);
+
+    if (imported.fatal) {
+      if (imported.nodesAdded || imported.edgesAdded) {
+        logLine(imported.fatal, "err");
+        closeDialog();
+        afterMutation("nodes");
+        logLine("已保留本次成功导入的 " + imported.nodesAdded + " 个结点、" +
+          imported.edgesAdded + " 条边。", "warn");
+      } else {
+        dialogError(imported.fatal);
+      }
+      return;
+    }
+
+    if (imported.softError) logLine(imported.softError, "warn");
+    logLine(importSummary(imported), "ok");
+    closeDialog();
+    afterMutation("nodes");
+  }
+
+  /* ============================================================
+     事件绑定
+     ============================================================ */
+  function handleOperation(op) {
+    switch (op) {
+      case 1:
+        openAddNode();
+        break;
+      case 2:
+        openAddEdge();
+        break;
+      case 3: {
+        logCmd("操作 03 · 列出所有边");
+        const used = graph.edges.filter((edge) => edge.used).length;
+        logLine("=== 边列表 ===");
+        logLine("共 " + graph.edges.length + " 条，其中有效 " + used + " 条。", "dim");
+        setView("edges");
+        break;
+      }
+      case 4: {
+        logCmd("操作 04 · 列出所有结点");
+        const used = graph.nodes.filter((node) => node.used).length;
+        logLine("=== 结点列表 ===");
+        logLine("共 " + graph.nodes.length + " 个，其中有效 " + used + " 个。", "dim");
+        setView("nodes");
+        break;
+      }
+      case 5:
+        openSource();
+        break;
+      case 6:
+      case 7:
+      case 10:
+        openEdgeOperation(op);
+        break;
+      case 8:
+      case 9:
+      case 11:
+        openNodeOperation(op);
+        break;
+      case 12:
+        openImport();
+        break;
+      default:
+        break;
+    }
+  }
+
+  $$(".op").forEach((button) => {
+    button.addEventListener("click", () => handleOperation(Number(button.dataset.op)));
+  });
+
+  $$(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => setView(tab.dataset.view));
+  });
+
+  $$("[data-close]").forEach((button) => {
+    button.addEventListener("click", closeDialog);
+  });
+
+  dialog.addEventListener("close", () => {
+    state.op = 0;
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const op = state.op;
+    if (!op) return;
+    logCmd("操作 " + pad2(op) + " · " + $("#opTitle").textContent);
+
+    if (op === 12) {
+      submitImport();
+      return;
+    }
+
+    switch (op) {
+      case 1:
+        submitAddNode();
+        break;
+      case 2:
+        submitAddEdge();
+        break;
+      case 5: {
+        const id = Number($("#opSelect").value);
+        if (!Number.isInteger(id)) return dialogError("请选择有效的源结点。");
+        runDijkstraById(id);
+        break;
+      }
+      case 6:
+      case 7:
+      case 10: {
+        const id = Number($("#opSelect").value);
+        if (!Number.isInteger(id)) return dialogError("请选择有效的边。");
+        if (op === 6) changeEdgeActive(id, false);
+        else if (op === 7) changeEdgeActive(id, true);
+        else removeEdge(id);
+        break;
+      }
+      case 8:
+      case 9:
+      case 11: {
+        const id = Number($("#opSelect").value);
+        if (!Number.isInteger(id)) return dialogError("请选择有效的结点。");
+        if (op === 8) changeNodeOnline(id, false);
+        else if (op === 9) changeNodeOnline(id, true);
+        else removeNode(id);
+        break;
+      }
+      default:
+        break;
+    }
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  renderAll();
+  logLine("菜单已就绪：共 12 项功能，编号与 code.cpp 一致。", "dim");
+  logLine("图里还没有结点，先执行「01 添加结点」或「12 批量导入」。", "dim");
+})();
+</script>
+</body>
+</html>
