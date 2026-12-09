@@ -128,6 +128,29 @@
     border-radius: 4px;
   }
   .topstats { display: flex; flex: 0 0 auto; gap: 8px; }
+  .topbar-right { display: flex; align-items: center; flex: 0 0 auto; gap: 10px; min-width: 0; }
+  .clear-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    color: #ff9fae;
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+    background: rgba(255, 107, 127, .06);
+    border: 1px solid rgba(255, 107, 127, .24);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .clear-btn svg { flex: 0 0 auto; }
+  .clear-btn:hover {
+    color: #ffd6dc;
+    background: rgba(255, 107, 127, .14);
+    border-color: rgba(255, 107, 127, .45);
+  }
+  .clear-btn:active { background: rgba(255, 107, 127, .2); }
   .stat {
     min-width: 82px;
     padding: 7px 12px;
@@ -183,17 +206,6 @@
     font-size: 13px;
     font-weight: 600;
     letter-spacing: .06em;
-  }
-  .panel-head .sub {
-    margin: 2px 0 0;
-    color: var(--dim);
-    font-size: 10px;
-  }
-  .head-tag {
-    color: var(--dim);
-    font-size: 9.5px;
-    letter-spacing: .05em;
-    white-space: nowrap;
   }
 
   /* ---------- 左侧菜单 ---------- */
@@ -264,19 +276,70 @@
     border-color: rgba(255, 107, 127, .22);
   }
   .op.danger:hover .num { color: var(--red); border-color: rgba(255, 107, 127, .4); }
-  .menu-note {
-    flex: 0 0 auto;
-    padding: 7px 14px;
-    color: var(--dim);
-    font-size: 9px;
-    line-height: 1.6;
-    background: rgba(7, 13, 21, .5);
-    border-top: 1px solid var(--line);
-  }
-  .menu-note b { color: #93aabd; font-weight: 500; }
 
   /* ---------- 中间拓扑 ---------- */
   .stage-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .stage-panel .panel-head { flex-wrap: wrap; row-gap: 6px; }
+  .stage-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+  }
+  .switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 10px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+  .switch-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 17px;
+    background: #152739;
+    border: 1px solid #2b455d;
+    border-radius: 999px;
+    transition: background .15s, border-color .15s;
+  }
+  .switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    background: #70879a;
+    border-radius: 50%;
+    transition: transform .15s, background .15s, box-shadow .15s;
+  }
+  .switch input:checked + .switch-track {
+    background: rgba(69, 212, 255, .16);
+    border-color: rgba(69, 212, 255, .5);
+  }
+  .switch input:checked + .switch-track .switch-thumb {
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(69, 212, 255, .65);
+    transform: translateX(13px);
+  }
+  .switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .switch input:disabled + .switch-track { opacity: .45; }
+  .switch:has(input:disabled) { cursor: default; opacity: .6; }
   .stage-state {
     display: inline-flex;
     align-items: center;
@@ -302,13 +365,181 @@
     background: var(--mint);
     box-shadow: 0 0 8px rgba(92, 233, 177, .8);
   }
+  .stage-state.warn { color: #f0d2a1; border-color: rgba(255, 189, 89, .28); }
+  .stage-state.warn .dot {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(255, 189, 89, .65);
+  }
   .canvas-wrap {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
     background: radial-gradient(circle at 50% 42%, rgba(32, 78, 108, .24), transparent 62%);
   }
-  #topology { display: block; width: 100%; height: 100%; }
+  #topology { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+  #topology.panning, #topology.panning * { cursor: grabbing !important; }
+  .zoom-controls {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: rgba(8, 16, 26, .88);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .zoom-btn {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    place-items: center;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .zoom-btn:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+  .zoom-btn.zoom-fit {
+    width: auto;
+    padding: 0 8px;
+    color: var(--dim);
+    font-size: 9.5px;
+  }
+  .zoom-value {
+    min-width: 42px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    text-align: center;
+  }
+  .node { cursor: grab; }
+  #topology.dragging .node { cursor: grabbing; }
+  .node.is-picked .halo { stroke: rgba(69, 212, 255, .5); }
+  .node.is-picked .body { stroke: #bfefff; }
+  .node-popover {
+    position: absolute;
+    z-index: 6;
+    width: 194px;
+    padding: 12px;
+    background: rgba(10, 20, 32, .97);
+    border: 1px solid #34506a;
+    border-radius: 12px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, .55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .node-popover[hidden] { display: none; }
+  .popover-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .popover-head strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .popover-id {
+    display: block;
+    margin-top: 2px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9px;
+  }
+  .popover-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .popover-btn {
+    padding: 7px 8px;
+    color: #d7e7f4;
+    font: inherit;
+    font-size: 11px;
+    background: #122233;
+    border: 1px solid #2b455d;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .popover-btn:hover { background: #183047; border-color: #3c607d; }
+  .popover-btn.source {
+    grid-column: 1 / -1;
+    color: var(--accent);
+    background: rgba(69, 212, 255, .09);
+    border-color: rgba(69, 212, 255, .28);
+  }
+  .popover-btn.source:hover {
+    background: rgba(69, 212, 255, .16);
+    border-color: rgba(69, 212, 255, .5);
+  }
+  .popover-btn:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+  }
+  .popover-weight {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .popover-weight input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    padding: 7px 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: #07111c;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    outline: none;
+  }
+  .popover-weight input:focus {
+    border-color: rgba(69, 212, 255, .55);
+    box-shadow: 0 0 0 3px rgba(69, 212, 255, .09);
+  }
+  .popover-weight .weight-save {
+    flex: 0 0 auto;
+    color: var(--accent);
+    border-color: rgba(69, 212, 255, .26);
+    background: rgba(69, 212, 255, .08);
+  }
+  .popover-weight .weight-save:hover {
+    background: rgba(69, 212, 255, .16);
+    border-color: rgba(69, 212, 255, .5);
+  }
+  .popover-error {
+    min-height: 14px;
+    margin: 0 0 8px;
+    color: #ff8a99;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .popover-error:empty { visibility: hidden; }
+  .edge-popover { width: 206px; }
+  .popover-btn.danger {
+    color: #ffb7c1;
+    background: rgba(255, 107, 127, .08);
+    border-color: rgba(255, 107, 127, .3);
+  }
+  .popover-btn.danger:hover {
+    background: rgba(255, 107, 127, .16);
+    border-color: rgba(255, 107, 127, .5);
+  }
   .empty-screen {
     position: absolute;
     inset: 0;
@@ -333,18 +564,11 @@
     border-radius: 18px;
   }
   .empty-screen h3 { margin: 0; color: #b9cddd; font-size: 14px; font-weight: 600; }
-  .empty-screen p {
-    max-width: 300px;
-    margin: 0;
-    color: var(--dim);
-    font-size: 11.5px;
-    line-height: 1.85;
-  }
   .stage-foot {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 12px;
     flex-wrap: wrap;
     padding: 9px 16px;
@@ -526,6 +750,7 @@
   .edge .line { fill: none; stroke: #3a5d78; stroke-width: 1.7; stroke-linecap: round; }
   .edge .hit { fill: none; stroke: transparent; stroke-width: 16; }
   .edge.closed .line { stroke: var(--amber); stroke-opacity: .5; stroke-dasharray: 5 6; }
+  .edge.is-picked .line { stroke: #bfefff; stroke-width: 2.4; stroke-opacity: 1; }
   .edge.on-path .line {
     stroke: var(--mint);
     stroke-width: 2.8;
@@ -772,11 +997,12 @@
   @media (max-width: 640px) {
     .shell { padding: 12px; gap: 12px; }
     .brand p { white-space: normal; }
+    .topbar-right { width: 100%; flex-wrap: wrap; }
     .topstats { width: 100%; }
+    .clear-btn { width: 100%; justify-content: center; }
     .stat { flex: 1; min-width: 0; }
     .stage-panel { height: 460px; }
     .menu-scroll { display: block; }
-    .empty-screen p { max-width: 230px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .edge.on-path .line { animation: none; }
@@ -799,14 +1025,21 @@
       </div>
       <div>
         <h1>路由协议仿真</h1>
-        <p><code>code.cpp</code> 的网页版 · 12 项功能 · 手写最小堆 + Dijkstra</p>
       </div>
     </div>
-    <div class="topstats" aria-label="图状态统计">
-      <div class="stat"><span>结点</span><strong id="statNodes">0</strong></div>
-      <div class="stat online"><span>在线</span><strong id="statOnline">0</strong></div>
-      <div class="stat"><span>链路</span><strong id="statEdges">0</strong></div>
-      <div class="stat link"><span>可用</span><strong id="statActive">0</strong></div>
+    <div class="topbar-right">
+      <div class="topstats" aria-label="图状态统计">
+        <div class="stat"><span>结点</span><strong id="statNodes">0</strong></div>
+        <div class="stat online"><span>在线</span><strong id="statOnline">0</strong></div>
+        <div class="stat"><span>链路</span><strong id="statEdges">0</strong></div>
+        <div class="stat link"><span>可用</span><strong id="statActive">0</strong></div>
+      </div>
+      <button type="button" class="clear-btn" id="clearAll" title="删除所有结点和边">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"></path>
+        </svg>
+        <span>清空图</span>
+      </button>
     </div>
   </header>
 
@@ -814,7 +1047,6 @@
     <aside class="panel menu-panel">
       <div class="panel-head">
         <h2>操作菜单</h2>
-        <span class="head-tag">1–12</span>
       </div>
       <div class="menu-scroll">
         <section class="menu-group">
@@ -842,16 +1074,19 @@
           <button type="button" class="op" data-op="12"><span class="num">12</span><span class="label">批量导入</span><span class="chev">›</span></button>
         </section>
       </div>
-      <div class="menu-note">页面仅实现 <b>code.cpp</b> 菜单中的 <b>1–12</b> 项，功能编号一一对应。</div>
     </aside>
 
     <section class="panel stage-panel">
       <div class="panel-head">
-        <div>
-          <h2>网络拓扑</h2>
-          <p class="sub">结点与链路随操作实时更新</p>
+        <h2>网络拓扑</h2>
+        <div class="stage-tools">
+          <label class="switch">
+            <input type="checkbox" id="showPaths" checked disabled>
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">显示最短路</span>
+          </label>
+          <div class="stage-state" id="stageState"><span class="dot"></span>还没有结点</div>
         </div>
-        <div class="stage-state" id="stageState"><span class="dot"></span>未运行最短路</div>
       </div>
       <div class="canvas-wrap">
         <svg id="topology" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="网络拓扑图"></svg>
@@ -865,7 +1100,44 @@
             </svg>
           </div>
           <h3>图还是空的</h3>
-          <p>用左侧「01 添加结点」逐个建图，或用「12 批量导入」读入 sample_*.txt 文件。</p>
+        </div>
+        <div class="node-popover" id="nodePopover" hidden>
+          <div class="popover-head">
+            <div>
+              <strong id="popoverName"></strong>
+              <span class="popover-id" id="popoverId"></span>
+            </div>
+            <span class="badge" id="popoverStatus"></span>
+          </div>
+          <div class="popover-actions">
+            <button type="button" class="popover-btn source" id="popoverSource">作为源点运行</button>
+            <button type="button" class="popover-btn" id="popoverToggle"></button>
+            <button type="button" class="popover-btn danger" id="popoverDelete">删除结点</button>
+          </div>
+        </div>
+        <div class="node-popover edge-popover" id="edgePopover" hidden>
+          <div class="popover-head">
+            <div>
+              <strong id="edgePopoverName"></strong>
+              <span class="popover-id" id="edgePopoverId"></span>
+            </div>
+            <span class="badge" id="edgePopoverStatus"></span>
+          </div>
+          <div class="popover-weight">
+            <input type="text" id="edgePopoverWeight" maxlength="10" inputmode="numeric" pattern="[0-9]*" aria-label="链路权重" placeholder="权重" autocomplete="off" spellcheck="false">
+            <button type="button" class="popover-btn weight-save" id="edgePopoverWeightSave">修改权值</button>
+          </div>
+          <p class="popover-error" id="edgePopoverError" role="alert"></p>
+          <div class="popover-actions">
+            <button type="button" class="popover-btn" id="edgePopoverToggle"></button>
+            <button type="button" class="popover-btn danger" id="edgePopoverDelete">删除链路</button>
+          </div>
+        </div>
+        <div class="zoom-controls" aria-label="缩放控制">
+          <button type="button" class="zoom-btn" id="zoomOut" title="缩小">−</button>
+          <span class="zoom-value" id="zoomLabel">100%</span>
+          <button type="button" class="zoom-btn" id="zoomIn" title="放大">+</button>
+          <button type="button" class="zoom-btn zoom-fit" id="zoomReset" title="适应视图">适应</button>
         </div>
       </div>
       <div class="stage-foot">
@@ -875,7 +1147,6 @@
           <span class="legend-item"><i class="line-key"></i>已关闭链路</span>
           <span class="legend-item"><i class="line-key glow"></i>最短路</span>
         </div>
-        <span id="stageNote">权重标在链路中点</span>
       </div>
     </section>
 
@@ -883,7 +1154,6 @@
       <section class="panel output-panel">
         <div class="panel-head">
           <h2>控制台输出</h2>
-          <span class="head-tag">与 code.cpp 提示一致</span>
         </div>
         <div class="terminal" id="terminal" aria-live="polite"></div>
       </section>
@@ -891,7 +1161,6 @@
       <section class="panel data-panel">
         <div class="panel-head">
           <h2>数据视图</h2>
-          <span class="head-tag">只读</span>
         </div>
         <div class="tabs" role="tablist" aria-label="数据视图切换">
           <button type="button" class="tab active" data-view="nodes" role="tab" aria-selected="true" aria-controls="viewNodes">结点</button>
@@ -923,7 +1192,6 @@
       <label class="field" id="fieldName" hidden>
         <span>结点名称</span>
         <input type="text" id="inputName" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如：北京">
-        <small>不能为空、不能重名，不能包含空格。</small>
       </label>
 
       <div class="field-grid" id="fieldEdge" hidden>
@@ -940,13 +1208,11 @@
       <label class="field" id="fieldWeight" hidden>
         <span>权重</span>
         <input type="number" id="edgeWeight" min="1" step="1" value="1">
-        <small>正整数；自环和 0 / 负数会被拒绝。</small>
       </label>
 
       <label class="field" id="fieldSelect" hidden>
         <span id="selectLabel">选择记录</span>
         <select id="opSelect"></select>
-        <small id="selectHint"></small>
       </label>
 
       <div id="fieldImport" hidden>
@@ -958,7 +1224,6 @@
 之后 n 行：每个结点名（不含空格）
 之后 m 行：起点 终点 权重
 编号是本次导入内的 0 起始下标</pre>
-        <span class="field-hint">UTF-8 编码，带 BOM 也能读；重名、越界、自环、零权重会跳过并计数。</span>
       </div>
 
       <p class="form-error" id="opError" role="alert"></p>
@@ -1248,12 +1513,18 @@
 
   const W = 1000;
   const H = 680;
+  const BASE_VIEW = { x: 0, y: 0, w: W, h: H };
+  const viewport = { x: 0, y: 0, w: W, h: H };
   const graph = C.createGraph();
   const state = {
     result: null,
     source: -1,
+    showShortest: true,
     positions: new Map(),
     layoutKey: "",
+    manualLayout: false,
+    popoverNode: -1,
+    popoverEdge: -1,
     view: "nodes",
     op: 0
   };
@@ -1261,6 +1532,10 @@
   const terminal = $("#terminal");
   const dialog = $("#opDialog");
   const form = $("#opForm");
+  const svg = $("#topology");
+  const canvasWrap = $(".canvas-wrap");
+  const popover = $("#nodePopover");
+  const edgePopover = $("#edgePopover");
 
   /* ============================================================
      控制台输出
@@ -1282,15 +1557,16 @@
     return String(value).padStart(2, "0");
   }
 
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
   /* ============================================================
      自动布局
      ============================================================ */
   function topologyKey() {
-    const nodes = graph.nodes.filter((node) => node.used)
+    return graph.nodes.filter((node) => node.used)
       .map((node) => node.id + ":" + node.s).join("|");
-    const edges = graph.edges.filter((edge) => edge.used)
-      .map((edge) => edge.id + ":" + edge.u + "-" + edge.v + "-" + edge.w).join("|");
-    return nodes + "#" + edges;
   }
 
   function computeLayout() {
@@ -1382,6 +1658,79 @@
     }
 
     state.positions = new Map(points.map((point) => [point.id, { x: point.x, y: point.y }]));
+  }
+
+  function placeMissingNodes() {
+    const active = graph.nodes.filter((node) => node.used);
+    const missing = active.filter((node) => !state.positions.has(node.id));
+    if (!missing.length) return;
+
+    const occupied = active
+      .filter((node) => state.positions.has(node.id))
+      .map((node) => state.positions.get(node.id));
+    if (!occupied.length) {
+      computeLayout();
+      return;
+    }
+
+    const candidates = [];
+    const cols = 9;
+    const rows = 6;
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        candidates.push({
+          x: 95 + (W - 190) * col / (cols - 1),
+          y: 95 + (H - 190) * row / (rows - 1)
+        });
+      }
+    }
+
+    missing.forEach((node) => {
+      const neighborPoints = [];
+      graph.edges.forEach((edge) => {
+        if (!edge.used) return;
+        let other = -1;
+        if (edge.u === node.id) other = edge.v;
+        else if (edge.v === node.id) other = edge.u;
+        if (other >= 0 && state.positions.has(other)) neighborPoints.push(state.positions.get(other));
+      });
+
+      const anchor = neighborPoints.length ? neighborPoints : occupied;
+      const desired = anchor.reduce((sum, point) => ({
+        x: sum.x + point.x / anchor.length,
+        y: sum.y + point.y / anchor.length
+      }), { x: 0, y: 0 });
+
+      let best = null;
+      let bestScore = Infinity;
+      let fallback = candidates[0];
+      let fallbackDistance = -1;
+
+      candidates.forEach((candidate) => {
+        let nearest = Infinity;
+        occupied.forEach((point) => {
+          nearest = Math.min(nearest, Math.hypot(point.x - candidate.x, point.y - candidate.y));
+        });
+        if (nearest > fallbackDistance) {
+          fallbackDistance = nearest;
+          fallback = candidate;
+        }
+        if (nearest < 80) return;
+        const score = Math.hypot(candidate.x - desired.x, candidate.y - desired.y);
+        if (score < bestScore) {
+          bestScore = score;
+          best = candidate;
+        }
+      });
+      if (!best) best = fallback;
+
+      const position = {
+        x: clamp(best.x + ((node.id * 47) % 17) - 8, 60, W - 60),
+        y: clamp(best.y + ((node.id * 83) % 17) - 8, 80, H - 60)
+      };
+      state.positions.set(node.id, position);
+      occupied.push(position);
+    });
   }
 
   /* ============================================================
@@ -1541,7 +1890,7 @@
 
   function collectPathEdges() {
     const pathEdges = new Set();
-    const result = state.result;
+    const result = state.showShortest ? state.result : null;
     if (!result) return pathEdges;
     for (let i = 0; i < graph.nodes.length; i += 1) {
       if (i === result.source) continue;
@@ -1564,7 +1913,7 @@
   function nodeMarkup(node) {
     const point = state.positions.get(node.id);
     if (!point) return "";
-    const result = state.result;
+    const result = state.showShortest ? state.result : null;
     const isSource = !!result && result.source === node.id;
     const isVisited = !!result && result.visited[node.id];
     const classes = ["node", node.online ? "online" : "offline"];
@@ -1573,11 +1922,11 @@
     if (result && node.online && !isVisited) classes.push("unreached");
 
     let sub = "#" + node.id;
-    if (result && state.positions.size <= 18) {
+    if (result) {
       if (!node.online) sub += " · 离线";
       else if (isSource) sub += " · 源点";
-      else if (Number.isFinite(result.dist[node.id])) sub += " · " + result.dist[node.id];
-      else sub += " · ∞";
+      else if (Number.isFinite(result.dist[node.id])) sub += " · 距离 " + result.dist[node.id];
+      else sub += " · 距离 ∞";
     }
 
     const tag = isSource
@@ -1597,14 +1946,23 @@
   }
 
   function renderGraph() {
-    const svg = $("#topology");
     const activeNodes = graph.nodes.filter((node) => node.used);
+    const activeIds = new Set(activeNodes.map((node) => node.id));
+    Array.from(state.positions.keys()).forEach((id) => {
+      if (!activeIds.has(id)) state.positions.delete(id);
+    });
     $("#emptyScreen").hidden = activeNodes.length > 0;
 
     const key = topologyKey();
     if (key !== state.layoutKey) {
-      computeLayout();
+      if (state.manualLayout) placeMissingNodes();
+      else computeLayout();
       state.layoutKey = key;
+    }
+    if (state.popoverNode >= 0 && !activeIds.has(state.popoverNode)) closeNodePopover();
+    if (state.popoverEdge >= 0) {
+      const edge = graph.edges[state.popoverEdge];
+      if (!edge || !edge.used) closeEdgePopover();
     }
 
     const activeEdges = graph.edges.filter((edge) => edge.used);
@@ -1631,6 +1989,18 @@
     svg.innerHTML = '<g class="edge-layer">' + plainEdges + pathEdgeMarkup +
       '</g><g class="label-layer">' + labelMarkup +
       '</g><g class="node-layer">' + nodes + "</g>";
+
+    if (state.popoverNode >= 0) {
+      const group = svg.querySelector('[data-node="' + state.popoverNode + '"]');
+      if (group) {
+        group.classList.add("is-picked");
+        positionNodePopover(state.popoverNode);
+      }
+    }
+    if (state.popoverEdge >= 0) {
+      const group = svg.querySelector('[data-edge="' + state.popoverEdge + '"]');
+      if (group) group.classList.add("is-picked");
+    }
   }
 
   /* ============================================================
@@ -1652,7 +2022,7 @@
   function renderNodeTable() {
     const view = $("#viewNodes");
     if (!graph.nodes.length) {
-      view.innerHTML = '<div class="placeholder"><strong>还没有结点</strong><p>执行「01 添加结点」或「12 批量导入」。</p></div>';
+      view.innerHTML = '<div class="placeholder"><strong>还没有结点</strong></div>';
       return;
     }
     const rows = graph.nodes.map((node) => {
@@ -1674,7 +2044,7 @@
   function renderEdgeTable() {
     const view = $("#viewEdges");
     if (!graph.edges.length) {
-      view.innerHTML = '<div class="placeholder"><strong>还没有边</strong><p>执行「02 添加边」或通过「12 批量导入」读入。</p></div>';
+      view.innerHTML = '<div class="placeholder"><strong>还没有边</strong></div>';
       return;
     }
     const rows = graph.edges.map((edge) => {
@@ -1696,13 +2066,14 @@
 
   function renderPathView() {
     const view = $("#viewPaths");
-    if (!state.result) {
-      view.innerHTML = '<div class="placeholder"><strong>还没有运行最短路</strong><p>执行「05 运行 Dijkstra」，选择一个在线结点作为源点。</p></div>';
+    const source = state.result ? graph.nodes[state.result.source] : null;
+    if (!state.result || !source) {
+      const message = graph.nodes.some((node) => node.used) ? "没有在线结点" : "还没有结点";
+      view.innerHTML = '<div class="placeholder"><strong>' + message + "</strong></div>";
       return;
     }
 
     const result = state.result;
-    const source = graph.nodes[result.source];
     let reachable = 0;
     let unreachable = 0;
     let offline = 0;
@@ -1762,17 +2133,26 @@
     $("#statOnline").textContent = String(usedNodes.filter((node) => node.online).length);
     $("#statEdges").textContent = String(usedEdges.length);
     $("#statActive").textContent = String(usedEdges.filter((edge) => edge.active).length);
-    $("#stageNote").textContent = usedNodes.length > 18
-      ? "密集视图隐藏权重与距离标注 · 详见数据视图"
-      : "权重标在链路中点";
 
     const stageState = $("#stageState");
-    if (state.result) {
-      stageState.classList.add("running");
-      stageState.innerHTML = '<span class="dot"></span>已运行 · 源点 ' + esc(graph.nodes[state.result.source].s);
+    stageState.classList.remove("running", "warn");
+    const showPaths = $("#showPaths");
+    const resultSource = state.result ? graph.nodes[state.result.source] : null;
+    showPaths.checked = state.showShortest;
+    showPaths.disabled = !resultSource;
+
+    if (resultSource) {
+      if (state.showShortest) {
+        stageState.classList.add("running");
+        stageState.innerHTML = '<span class="dot"></span>已运行 · 源点 ' + esc(resultSource.s);
+      } else {
+        stageState.innerHTML = '<span class="dot"></span>最短路已隐藏';
+      }
+    } else if (usedNodes.length) {
+      stageState.classList.add("warn");
+      stageState.innerHTML = '<span class="dot"></span>无在线结点';
     } else {
-      stageState.classList.remove("running");
-      stageState.innerHTML = '<span class="dot"></span>未运行最短路';
+      stageState.innerHTML = '<span class="dot"></span>还没有结点';
     }
   }
 
@@ -1836,12 +2216,23 @@
     logLine(message, "err");
   }
 
-  function afterMutation(view) {
-    state.result = null;
-    if (state.source >= 0) {
-      const source = graph.nodes[state.source];
-      if (!source || !source.used) state.source = -1;
+  function refreshDijkstra() {
+    const online = graph.nodes.filter((node) => node.used && node.online);
+    if (!online.length) {
+      state.source = -1;
+      state.result = null;
+      return;
     }
+    const current = graph.nodes[state.source];
+    if (!current || !current.used || !current.online) {
+      state.source = online[0].id;
+    }
+    state.result = C.dijkstra(graph, state.source);
+  }
+
+  function afterMutation(view) {
+    refreshDijkstra();
+    closePopovers();
     renderAll();
     setView(view);
   }
@@ -1891,27 +2282,23 @@
     if (online.some((node) => node.id === state.source)) {
       $("#opSelect").value = String(state.source);
     }
-    $("#selectHint").textContent = "只列出已添加且在线的结点。";
   }
 
   const EDGE_OPS = {
     6: {
       title: "关闭一条边",
-      desc: "模拟链路故障：被关闭的边不再参与最短路计算，可以在「07 打开一条边」恢复。",
-      submit: "关闭这条边",
-      hint: "关闭后可以在「07 打开一条边」恢复。"
+      desc: "被关闭的边不再参与最短路计算。",
+      submit: "关闭这条边"
     },
     7: {
       title: "打开一条边",
       desc: "恢复链路，使其重新参与最短路计算。",
-      submit: "打开这条边",
-      hint: "已关闭的链路会标注「已关闭」，打开后恢复正常。"
+      submit: "打开这条边"
     },
     10: {
       title: "删除一条边",
-      desc: "逻辑删除该边，ID 不会被重新分配，删除后不可恢复。",
+      desc: "逻辑删除该边，ID 不会被重新分配。",
       submit: "删除这条边",
-      hint: "这是逻辑删除，边 ID 不会被再次使用。",
       danger: true
     }
   };
@@ -1919,21 +2306,18 @@
   const NODE_OPS = {
     8: {
       title: "关闭一个结点",
-      desc: "模拟结点故障：所有经过该结点的路径都会失效，可以在「09 打开一个结点」恢复。",
-      submit: "关闭这个结点",
-      hint: "关闭后该结点不参与最短路计算。"
+      desc: "所有经过该结点的路径都会失效。",
+      submit: "关闭这个结点"
     },
     9: {
       title: "打开一个结点",
       desc: "恢复结点，使其重新参与最短路计算。",
-      submit: "打开这个结点",
-      hint: "打开后与它相连的可用链路会重新生效。"
+      submit: "打开这个结点"
     },
     11: {
       title: "删除一个结点",
-      desc: "逻辑删除该结点，同时删除挂在它上面的边；ID 不会被重新分配，删除后不可恢复。",
+      desc: "逻辑删除该结点，同时删除挂在它上面的边。",
       submit: "删除这个结点",
-      hint: "删除会连带删除相关边，且不可恢复。",
       danger: true
     }
   };
@@ -1952,7 +2336,6 @@
       '<option value="' + edge.id + '">#' + edge.id + " · " +
       esc(graph.nodes[edge.u].s) + " ↔ " + esc(graph.nodes[edge.v].s) +
       " · 权重 " + edge.w + (edge.active ? "" : "（已关闭）") + "</option>").join("");
-    $("#selectHint").textContent = meta.hint;
   }
 
   function openNodeOperation(op) {
@@ -1968,7 +2351,6 @@
     $("#opSelect").innerHTML = nodes.map((node) =>
       '<option value="' + node.id + '">#' + node.id + " · " + esc(node.s) +
       "（" + (node.online ? "在线" : "离线") + "）</option>").join("");
-    $("#selectHint").textContent = meta.hint;
   }
 
   function openImport() {
@@ -2011,13 +2393,13 @@
     if (!node || !node.used || !node.online) {
       return dialogError("结点ID 不在线或已删除。");
     }
-    const result = C.dijkstra(graph, source);
-    state.result = result;
     state.source = source;
+    refreshDijkstra();
     closeDialog();
+    closePopovers();
     renderAll();
     setView("paths");
-    printDijkstra(result);
+    if (state.result) printDijkstra(state.result);
   }
 
   function printDijkstra(result) {
@@ -2049,6 +2431,27 @@
     afterMutation("edges");
   }
 
+  function saveEdgeWeightFromPopover() {
+    const edge = graph.edges[state.popoverEdge];
+    if (!edge || !edge.used) return closeEdgePopover();
+    const input = $("#edgePopoverWeight");
+    const raw = input.value.trim();
+    const value = Number(raw);
+    const error = $("#edgePopoverError");
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value <= 0 || value > 2147483647) {
+      error.textContent = "权重必须是 1 到 2147483647 的整数";
+      return;
+    }
+    error.textContent = "";
+    if (value === edge.w) {
+      closeEdgePopover();
+      return;
+    }
+    edge.w = value;
+    logLine("边ID: " + edge.id + " 权重已修改为 " + value + "。", "ok");
+    afterMutation("edges");
+  }
+
   function changeNodeOnline(id, online) {
     const node = graph.nodes[id];
     if (!node || !node.used) return dialogError("无效的结点ID。");
@@ -2077,6 +2480,30 @@
     logLine(message + "。", "ok");
     closeDialog();
     afterMutation("nodes");
+  }
+
+  function clearGraph() {
+    logCmd("清空图");
+    if (!graph.nodes.length && !graph.edges.length) {
+      resetViewBox();
+      logLine("图已经是空的。", "dim");
+      return;
+    }
+    closeDialog();
+    closePopovers();
+    graph.nodes.length = 0;
+    graph.edges.length = 0;
+    graph.adj.length = 0;
+    state.positions.clear();
+    state.layoutKey = "";
+    state.manualLayout = false;
+    state.source = -1;
+    state.result = null;
+    resetViewBox();
+    refreshDijkstra();
+    renderAll();
+    setView("nodes");
+    logLine("已删除所有结点和边。", "ok");
   }
 
   function importSummary(result) {
@@ -2118,6 +2545,391 @@
     closeDialog();
     afterMutation("nodes");
   }
+
+  /* ============================================================
+     结点拖动与点击操作
+     ============================================================ */
+  function updateNodePopover(node) {
+    $("#popoverName").textContent = node.s;
+    $("#popoverId").textContent = "#" + node.id;
+    const status = $("#popoverStatus");
+    status.textContent = node.online ? "在线" : "离线";
+    status.className = "badge " + (node.online ? "ok" : "off");
+    $("#popoverToggle").textContent = node.online ? "关闭结点" : "打开结点";
+    $("#popoverSource").disabled = !node.online;
+  }
+
+  function positionNodePopover(id) {
+    if (popover.hidden) return;
+    const group = svg.querySelector('[data-node="' + id + '"]');
+    const body = group ? group.querySelector(".body") : null;
+    if (!body) return;
+
+    const bodyRect = body.getBoundingClientRect();
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    let left = bodyRect.right - wrapRect.left + 12;
+    let top = bodyRect.top - wrapRect.top - 6;
+    if (left + popover.offsetWidth + 8 > wrapRect.width) {
+      left = bodyRect.left - wrapRect.left - popover.offsetWidth - 12;
+    }
+    left = clamp(left, 8, Math.max(8, wrapRect.width - popover.offsetWidth - 8));
+    top = clamp(top, 8, Math.max(8, wrapRect.height - popover.offsetHeight - 8));
+    popover.style.left = left + "px";
+    popover.style.top = top + "px";
+  }
+
+  function openNodePopover(id) {
+    const node = graph.nodes[id];
+    if (!node || !node.used) return;
+    closeEdgePopover();
+    closeNodePopover();
+    state.popoverNode = id;
+    updateNodePopover(node);
+    popover.hidden = false;
+    positionNodePopover(id);
+    const group = svg.querySelector('[data-node="' + id + '"]');
+    if (group) group.classList.add("is-picked");
+  }
+
+  function closeNodePopover() {
+    if (state.popoverNode >= 0) {
+      const group = svg.querySelector('[data-node="' + state.popoverNode + '"]');
+      if (group) group.classList.remove("is-picked");
+    }
+    state.popoverNode = -1;
+    popover.hidden = true;
+  }
+
+  function updateEdgePopover(edge) {
+    $("#edgePopoverName").textContent = graph.nodes[edge.u].s + " ↔ " + graph.nodes[edge.v].s;
+    $("#edgePopoverId").textContent = "#" + edge.id + " · 权重 " + edge.w;
+    const status = $("#edgePopoverStatus");
+    status.textContent = edge.active ? "正常" : "已关闭";
+    status.className = "badge " + (edge.active ? "ok" : "off");
+    $("#edgePopoverToggle").textContent = edge.active ? "关闭链路" : "打开链路";
+    $("#edgePopoverWeight").value = String(edge.w);
+    $("#edgePopoverError").textContent = "";
+  }
+
+  function openEdgePopover(id, clientX, clientY) {
+    const edge = graph.edges[id];
+    if (!edge || !edge.used) return;
+    closeNodePopover();
+    closeEdgePopover();
+    state.popoverEdge = id;
+    updateEdgePopover(edge);
+    edgePopover.hidden = false;
+
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    let left = clientX - wrapRect.left + 12;
+    let top = clientY - wrapRect.top - 12;
+    left = clamp(left, 8, Math.max(8, wrapRect.width - edgePopover.offsetWidth - 8));
+    top = clamp(top, 8, Math.max(8, wrapRect.height - edgePopover.offsetHeight - 8));
+    edgePopover.style.left = left + "px";
+    edgePopover.style.top = top + "px";
+
+    const group = svg.querySelector('[data-edge="' + id + '"]');
+    if (group) group.classList.add("is-picked");
+  }
+
+  function closeEdgePopover() {
+    if (state.popoverEdge >= 0) {
+      const group = svg.querySelector('[data-edge="' + state.popoverEdge + '"]');
+      if (group) group.classList.remove("is-picked");
+    }
+    state.popoverEdge = -1;
+    edgePopover.hidden = true;
+  }
+
+  function closePopovers() {
+    closeNodePopover();
+    closeEdgePopover();
+  }
+
+  function clientToSvg(clientX, clientY) {
+    const point = svg.createSVGPoint();
+    point.x = clientX;
+    point.y = clientY;
+    const matrix = svg.getScreenCTM();
+    return matrix ? point.matrixTransform(matrix.inverse()) : { x: 0, y: 0 };
+  }
+
+  function applyViewBox() {
+    svg.setAttribute("viewBox", [
+      Math.round(viewport.x * 100) / 100,
+      Math.round(viewport.y * 100) / 100,
+      Math.round(viewport.w * 100) / 100,
+      Math.round(viewport.h * 100) / 100
+    ].join(" "));
+    $("#zoomLabel").textContent = Math.round((BASE_VIEW.w / viewport.w) * 100) + "%";
+  }
+
+  function zoomAtPoint(px, py, factor) {
+    const minWidth = BASE_VIEW.w / 5;
+    const maxWidth = BASE_VIEW.w / 0.25;
+    const nextWidth = clamp(viewport.w / factor, minWidth, maxWidth);
+    if (Math.abs(nextWidth - viewport.w) < 0.01) return;
+    const ratio = nextWidth / viewport.w;
+    viewport.x = px - (px - viewport.x) * ratio;
+    viewport.y = py - (py - viewport.y) * ratio;
+    viewport.w = nextWidth;
+    viewport.h = viewport.h * ratio;
+    applyViewBox();
+  }
+
+  function zoomAtCenter(factor) {
+    zoomAtPoint(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2, factor);
+  }
+
+  function resetViewBox() {
+    viewport.x = BASE_VIEW.x;
+    viewport.y = BASE_VIEW.y;
+    viewport.w = BASE_VIEW.w;
+    viewport.h = BASE_VIEW.h;
+    applyViewBox();
+  }
+
+  function fitViewBoxToContent() {
+    const active = graph.nodes.filter((node) => node.used);
+    if (!active.length) {
+      resetViewBox();
+      return;
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    active.forEach((node) => {
+      const point = state.positions.get(node.id);
+      if (!point) return;
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x);
+      maxY = Math.max(maxY, point.y);
+    });
+    if (!Number.isFinite(minX)) {
+      resetViewBox();
+      return;
+    }
+
+    const padX = 75;
+    const padY = 80;
+    const contentWidth = Math.max(maxX - minX + padX * 2, BASE_VIEW.w);
+    const contentHeight = Math.max(maxY - minY + padY * 2, BASE_VIEW.h);
+    const aspect = BASE_VIEW.w / BASE_VIEW.h;
+    const fitWidth = Math.max(contentWidth, contentHeight * aspect);
+    const fitHeight = fitWidth / aspect;
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    viewport.x = centerX - fitWidth / 2;
+    viewport.y = centerY - fitHeight / 2;
+    viewport.w = fitWidth;
+    viewport.h = fitHeight;
+    applyViewBox();
+  }
+
+  let dragState = null;
+  let panState = null;
+  let graphFrame = 0;
+
+  function scheduleGraphRender() {
+    if (graphFrame) return;
+    graphFrame = requestAnimationFrame(() => {
+      graphFrame = 0;
+      renderGraph();
+    });
+  }
+
+  function finishNodeDrag(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const finished = dragState;
+    dragState = null;
+    svg.classList.remove("dragging");
+    try { svg.releasePointerCapture(finished.pointerId); } catch (error) { /* ignore */ }
+    if (finished.moved) renderGraph();
+    else openNodePopover(finished.id);
+  }
+
+  function cancelNodeDrag(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const finished = dragState;
+    dragState = null;
+    svg.classList.remove("dragging");
+    try { svg.releasePointerCapture(finished.pointerId); } catch (error) { /* ignore */ }
+  }
+
+  function finishPan(event) {
+    if (!panState || event.pointerId !== panState.pointerId) return;
+    const finished = panState;
+    panState = null;
+    svg.classList.remove("panning");
+    try { svg.releasePointerCapture(finished.pointerId); } catch (error) { /* ignore */ }
+  }
+
+  svg.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const nodeGroup = event.target.closest ? event.target.closest("[data-node]") : null;
+    if (!nodeGroup) {
+      const edgeGroup = event.target.closest ? event.target.closest("[data-edge]") : null;
+      if (edgeGroup) {
+        openEdgePopover(Number(edgeGroup.dataset.edge), event.clientX, event.clientY);
+        return;
+      }
+      closePopovers();
+      const rect = svg.getBoundingClientRect();
+      const scale = Math.min(rect.width / viewport.w, rect.height / viewport.h);
+      if (!scale) return;
+      panState = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startView: { x: viewport.x, y: viewport.y },
+        scale: scale
+      };
+      svg.classList.add("panning");
+      try { svg.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+      event.preventDefault();
+      return;
+    }
+    const id = Number(nodeGroup.dataset.node);
+    const position = state.positions.get(id);
+    if (!position) return;
+    closePopovers();
+    const point = clientToSvg(event.clientX, event.clientY);
+    dragState = {
+      id: id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: point.x - position.x,
+      offsetY: point.y - position.y,
+      moved: false
+    };
+    try { svg.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+    event.preventDefault();
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    if (panState) {
+      if (event.pointerId !== panState.pointerId) return;
+      viewport.x = panState.startView.x - (event.clientX - panState.startX) / panState.scale;
+      viewport.y = panState.startView.y - (event.clientY - panState.startY) / panState.scale;
+      applyViewBox();
+      event.preventDefault();
+      return;
+    }
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    if (!dragState.moved) {
+      const dx = event.clientX - dragState.startX;
+      const dy = event.clientY - dragState.startY;
+      if (Math.hypot(dx, dy) < 4) return;
+      dragState.moved = true;
+      svg.classList.add("dragging");
+    }
+    const point = clientToSvg(event.clientX, event.clientY);
+    const x = point.x - dragState.offsetX;
+    const y = point.y - dragState.offsetY;
+    state.positions.set(dragState.id, { x: x, y: y });
+    state.manualLayout = true;
+    scheduleGraphRender();
+    event.preventDefault();
+  });
+
+  window.addEventListener("pointerup", finishNodeDrag);
+  window.addEventListener("pointerup", finishPan);
+  window.addEventListener("pointercancel", cancelNodeDrag);
+  window.addEventListener("pointercancel", finishPan);
+  window.addEventListener("blur", () => {
+    if (dragState) {
+      const finished = dragState;
+      dragState = null;
+      svg.classList.remove("dragging");
+      try { svg.releasePointerCapture(finished.pointerId); } catch (error) { /* ignore */ }
+    }
+    if (panState) {
+      const finished = panState;
+      panState = null;
+      svg.classList.remove("panning");
+      try { svg.releasePointerCapture(finished.pointerId); } catch (error) { /* ignore */ }
+    }
+  });
+
+  svg.addEventListener("wheel", (event) => {
+    if (dragState || panState) return;
+    event.preventDefault();
+    closePopovers();
+    const point = clientToSvg(event.clientX, event.clientY);
+    zoomAtPoint(point.x, point.y, event.deltaY < 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+
+  $("#zoomIn").addEventListener("click", () => {
+    closePopovers();
+    zoomAtCenter(1.25);
+  });
+
+  $("#zoomOut").addEventListener("click", () => {
+    closePopovers();
+    zoomAtCenter(1 / 1.25);
+  });
+
+  $("#zoomReset").addEventListener("click", () => {
+    closePopovers();
+    fitViewBoxToContent();
+  });
+
+  popover.addEventListener("click", (event) => event.stopPropagation());
+  edgePopover.addEventListener("click", (event) => event.stopPropagation());
+
+  $("#popoverSource").addEventListener("click", () => {
+    const node = graph.nodes[state.popoverNode];
+    if (!node || !node.used || !node.online) return closeNodePopover();
+    logCmd("操作 05 · 运行 Dijkstra");
+    runDijkstraById(node.id);
+  });
+
+  $("#popoverToggle").addEventListener("click", () => {
+    const node = graph.nodes[state.popoverNode];
+    if (!node || !node.used) return closeNodePopover();
+    changeNodeOnline(node.id, !node.online);
+  });
+
+  $("#popoverDelete").addEventListener("click", () => {
+    const node = graph.nodes[state.popoverNode];
+    if (!node || !node.used) return closeNodePopover();
+    removeNode(node.id);
+  });
+
+  $("#edgePopoverToggle").addEventListener("click", () => {
+    const edge = graph.edges[state.popoverEdge];
+    if (!edge || !edge.used) return closeEdgePopover();
+    changeEdgeActive(edge.id, !edge.active);
+  });
+
+  $("#edgePopoverDelete").addEventListener("click", () => {
+    const edge = graph.edges[state.popoverEdge];
+    if (!edge || !edge.used) return closeEdgePopover();
+    removeEdge(edge.id);
+  });
+
+  $("#edgePopoverWeightSave").addEventListener("click", saveEdgeWeightFromPopover);
+  $("#edgePopoverWeight").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveEdgeWeightFromPopover();
+    }
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (popover.hidden && edgePopover.hidden) return;
+    if (popover.contains(event.target) || edgePopover.contains(event.target)) return;
+    if (event.target.closest && event.target.closest("[data-node]") && svg.contains(event.target)) return;
+    if (event.target.closest && event.target.closest("[data-edge]") && svg.contains(event.target)) return;
+    closePopovers();
+  });
+
+  window.addEventListener("resize", closePopovers);
 
   /* ============================================================
      事件绑定
@@ -2171,8 +2983,15 @@
     button.addEventListener("click", () => handleOperation(Number(button.dataset.op)));
   });
 
+  $("#clearAll").addEventListener("click", clearGraph);
+
   $$(".tab").forEach((tab) => {
     tab.addEventListener("click", () => setView(tab.dataset.view));
+  });
+
+  $("#showPaths").addEventListener("change", (event) => {
+    state.showShortest = event.target.checked;
+    renderAll();
   });
 
   $$("[data-close]").forEach((button) => {
@@ -2235,9 +3054,8 @@
   /* ============================================================
      初始化
      ============================================================ */
+  refreshDijkstra();
   renderAll();
-  logLine("菜单已就绪：共 12 项功能，编号与 code.cpp 一致。", "dim");
-  logLine("图里还没有结点，先执行「01 添加结点」或「12 批量导入」。", "dim");
 })();
 </script>
 </body>
